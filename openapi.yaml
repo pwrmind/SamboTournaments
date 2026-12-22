@@ -1,4 +1,4 @@
-openapi: 3.1.0
+openapi: 3.0.3
 info:
   title: Sambo Tournament API (ФИАС)
   version: 1.0.0
@@ -19,7 +19,7 @@ info:
     - Идентификаторы — UUID.
     - Списки: `{items, total, page, pageSize}`.
     - Ошибки: RFC 7807 Problem Details (`Problem`).
-    - Судейские события идемпотентны по `idempotencyKey`.
+    - Судейские события идемпотентны по `Idempotency-Key`.
   contact:
     name: Sambo Tournament Team
   license:
@@ -107,7 +107,7 @@ paths:
             schema: { $ref: '#/components/schemas/StaffPinLoginRequest' }
       responses:
         '200':
-          description: Токены + контекст рабочего места
+          description: Токены и контекст рабочего места
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuthResponse' }
@@ -130,6 +130,7 @@ paths:
                 refreshToken: { type: string }
       responses:
         '200':
+          description: Новая пара токенов
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuthResponse' }
@@ -141,7 +142,8 @@ paths:
       operationId: logout
       summary: Завершить сессию
       responses:
-        '204': { description: Выход выполнен }
+        '204':
+          description: Выход выполнен
 
   /auth/me:
     get:
@@ -150,6 +152,7 @@ paths:
       summary: Текущий пользователь и его роли
       responses:
         '200':
+          description: Профиль текущего пользователя
           content:
             application/json:
               schema: { $ref: '#/components/schemas/MeResponse' }
@@ -172,6 +175,7 @@ paths:
           schema: { $ref: '#/components/schemas/UserRole' }
       responses:
         '200':
+          description: Список пользователей
           content:
             application/json:
               schema:
@@ -194,6 +198,7 @@ paths:
             schema: { $ref: '#/components/schemas/CreateUserRequest' }
       responses:
         '201':
+          description: Пользователь создан
           content:
             application/json:
               schema: { $ref: '#/components/schemas/User' }
@@ -206,9 +211,11 @@ paths:
     get:
       tags: [Users]
       operationId: getUser
+      summary: Получить пользователя
       x-required-roles: [admin]
       responses:
         '200':
+          description: Карточка пользователя
           content:
             application/json:
               schema: { $ref: '#/components/schemas/User' }
@@ -216,7 +223,7 @@ paths:
     patch:
       tags: [Users]
       operationId: updateUser
-      summary: Частичное обновление
+      summary: Частичное обновление пользователя
       x-required-roles: [admin]
       requestBody:
         required: true
@@ -225,6 +232,7 @@ paths:
             schema: { $ref: '#/components/schemas/UpdateUserRequest' }
       responses:
         '200':
+          description: Пользователь обновлён
           content:
             application/json:
               schema: { $ref: '#/components/schemas/User' }
@@ -233,9 +241,11 @@ paths:
     delete:
       tags: [Users]
       operationId: deleteUser
+      summary: Удалить пользователя
       x-required-roles: [admin]
       responses:
-        '204': { description: Удалён }
+        '204':
+          description: Пользователь удалён
         '409': { $ref: '#/components/responses/Conflict' }
 
   # =========================================================
@@ -258,6 +268,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Список клубов
           content:
             application/json:
               schema:
@@ -280,6 +291,7 @@ paths:
             schema: { $ref: '#/components/schemas/CreateClubRequest' }
       responses:
         '201':
+          description: Клуб создан
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Club' }
@@ -292,9 +304,11 @@ paths:
     get:
       tags: [Clubs]
       operationId: getClub
+      summary: Получить клуб
       security: []
       responses:
         '200':
+          description: Карточка клуба
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Club' }
@@ -302,6 +316,7 @@ paths:
     patch:
       tags: [Clubs]
       operationId: updateClub
+      summary: Обновить клуб
       x-required-roles: [admin]
       requestBody:
         required: true
@@ -310,6 +325,7 @@ paths:
             schema: { $ref: '#/components/schemas/UpdateClubRequest' }
       responses:
         '200':
+          description: Клуб обновлён
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Club' }
@@ -317,9 +333,11 @@ paths:
     delete:
       tags: [Clubs]
       operationId: deleteClub
+      summary: Удалить клуб
       x-required-roles: [admin]
       responses:
-        '204': { description: Удалён }
+        '204':
+          description: Клуб удалён
         '409': { $ref: '#/components/responses/Conflict' }
 
   # =========================================================
@@ -329,7 +347,7 @@ paths:
     get:
       tags: [Athletes]
       operationId: listAthletes
-      summary: Список спортсменов (владелец — свои, admin — все)
+      summary: Список спортсменов
       x-required-roles: [participant, coach, admin, weigh_in]
       parameters:
         - $ref: '#/components/parameters/Page'
@@ -342,6 +360,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Список спортсменов
           content:
             application/json:
               schema:
@@ -364,6 +383,7 @@ paths:
             schema: { $ref: '#/components/schemas/CreateAthleteRequest' }
       responses:
         '201':
+          description: Спортсмен создан
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Athlete' }
@@ -375,9 +395,11 @@ paths:
     get:
       tags: [Athletes]
       operationId: getAthlete
+      summary: Получить спортсмена
       x-required-roles: [participant, coach, admin, weigh_in, mat_secretary]
       responses:
         '200':
+          description: Карточка спортсмена
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Athlete' }
@@ -385,6 +407,7 @@ paths:
     patch:
       tags: [Athletes]
       operationId: updateAthlete
+      summary: Обновить данные спортсмена
       x-required-roles: [participant, coach, admin, weigh_in]
       requestBody:
         required: true
@@ -393,15 +416,18 @@ paths:
             schema: { $ref: '#/components/schemas/UpdateAthleteRequest' }
       responses:
         '200':
+          description: Спортсмен обновлён
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Athlete' }
     delete:
       tags: [Athletes]
       operationId: deleteAthlete
+      summary: Удалить спортсмена
       x-required-roles: [admin]
       responses:
-        '204': { description: Удалён }
+        '204':
+          description: Спортсмен удалён
         '409': { $ref: '#/components/responses/Conflict' }
 
   /athletes/{athleteId}/qr:
@@ -414,6 +440,7 @@ paths:
       x-required-roles: [participant, coach, admin, weigh_in]
       responses:
         '200':
+          description: Токен и SVG QR-кода
           content:
             application/json:
               schema:
@@ -442,6 +469,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Список турниров
           content:
             application/json:
               schema:
@@ -464,6 +492,7 @@ paths:
             schema: { $ref: '#/components/schemas/CreateTournamentRequest' }
       responses:
         '201':
+          description: Турнир создан
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Tournament' }
@@ -475,9 +504,11 @@ paths:
     get:
       tags: [Tournaments]
       operationId: getTournament
+      summary: Получить турнир
       security: []
       responses:
         '200':
+          description: Карточка турнира
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Tournament' }
@@ -485,6 +516,7 @@ paths:
     patch:
       tags: [Tournaments]
       operationId: updateTournament
+      summary: Обновить турнир
       x-required-roles: [admin]
       requestBody:
         required: true
@@ -493,15 +525,18 @@ paths:
             schema: { $ref: '#/components/schemas/UpdateTournamentRequest' }
       responses:
         '200':
+          description: Турнир обновлён
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Tournament' }
     delete:
       tags: [Tournaments]
       operationId: deleteTournament
+      summary: Удалить турнир
       x-required-roles: [admin]
       responses:
-        '204': { description: Удалён }
+        '204':
+          description: Турнир удалён
         '409': { $ref: '#/components/responses/Conflict' }
 
   /tournaments/{tournamentId}/status:
@@ -519,6 +554,7 @@ paths:
             schema: { $ref: '#/components/schemas/TournamentStatusTransition' }
       responses:
         '200':
+          description: Новый статус турнира
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Tournament' }
@@ -545,13 +581,15 @@ paths:
                   format: binary
       responses:
         '200':
+          description: Фон загружен
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   coverUrl: { type: string, format: uri }
-        '413': { description: Файл слишком большой }
+        '413':
+          description: Файл слишком большой
 
   /tournaments/{tournamentId}/staff-pins:
     parameters:
@@ -559,9 +597,11 @@ paths:
     get:
       tags: [Tournaments]
       operationId: listStaffPins
+      summary: Список PIN-кодов бригады
       x-required-roles: [admin]
       responses:
         '200':
+          description: Список PIN-кодов
           content:
             application/json:
               schema:
@@ -582,6 +622,7 @@ paths:
             schema: { $ref: '#/components/schemas/GenerateStaffPinsRequest' }
       responses:
         '201':
+          description: PIN создан
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TournamentStaffPin' }
@@ -597,9 +638,11 @@ paths:
     delete:
       tags: [Tournaments]
       operationId: revokeStaffPin
+      summary: Отозвать PIN
       x-required-roles: [admin]
       responses:
-        '204': { description: PIN отозван }
+        '204':
+          description: PIN отозван
 
   /tournaments/{tournamentId}/search:
     parameters:
@@ -616,6 +659,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
+          description: Результаты поиска
           content:
             application/json:
               schema:
@@ -665,6 +709,7 @@ paths:
     get:
       tags: [Categories]
       operationId: listCategories
+      summary: Список категорий турнира
       security: []
       parameters:
         - name: status
@@ -672,6 +717,7 @@ paths:
           schema: { $ref: '#/components/schemas/CategoryStatus' }
       responses:
         '200':
+          description: Список категорий
           content:
             application/json:
               schema:
@@ -683,6 +729,7 @@ paths:
     post:
       tags: [Categories]
       operationId: createCategory
+      summary: Создать категорию
       x-required-roles: [admin]
       requestBody:
         required: true
@@ -691,6 +738,7 @@ paths:
             schema: { $ref: '#/components/schemas/CreateCategoryRequest' }
       responses:
         '201':
+          description: Категория создана
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Category' }
@@ -702,9 +750,11 @@ paths:
     get:
       tags: [Categories]
       operationId: getCategory
+      summary: Получить категорию
       security: []
       responses:
         '200':
+          description: Карточка категории
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Category' }
@@ -712,6 +762,7 @@ paths:
     patch:
       tags: [Categories]
       operationId: updateCategory
+      summary: Обновить категорию
       x-required-roles: [admin]
       requestBody:
         required: true
@@ -720,15 +771,18 @@ paths:
             schema: { $ref: '#/components/schemas/UpdateCategoryRequest' }
       responses:
         '200':
+          description: Категория обновлена
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Category' }
     delete:
       tags: [Categories]
       operationId: deleteCategory
+      summary: Удалить категорию
       x-required-roles: [admin]
       responses:
-        '204': { description: Удалена }
+        '204':
+          description: Категория удалена
         '409': { $ref: '#/components/responses/Conflict' }
 
   /categories/{categoryId}/status:
@@ -737,6 +791,7 @@ paths:
     post:
       tags: [Categories]
       operationId: transitionCategoryStatus
+      summary: Сменить статус категории
       x-required-roles: [admin]
       requestBody:
         required: true
@@ -745,6 +800,7 @@ paths:
             schema: { $ref: '#/components/schemas/CategoryStatusTransition' }
       responses:
         '200':
+          description: Новый статус категории
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Category' }
@@ -764,6 +820,7 @@ paths:
             schema: { $ref: '#/components/schemas/DrawRequest' }
       responses:
         '200':
+          description: Жеребьёвка выполнена
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Category' }
@@ -775,9 +832,11 @@ paths:
     get:
       tags: [Categories]
       operationId: getBracket
+      summary: Получить сетку и схватки категории
       security: []
       responses:
         '200':
+          description: Узлы сетки и схватки
           content:
             application/json:
               schema:
@@ -792,7 +851,7 @@ paths:
     post:
       tags: [Categories]
       operationId: buildBracket
-      summary: Построить/перестроить сетку
+      summary: Построить или перестроить сетку
       x-required-roles: [admin]
       requestBody:
         content:
@@ -800,6 +859,7 @@ paths:
             schema: { $ref: '#/components/schemas/BracketBuildRequest' }
       responses:
         '200':
+          description: Сетка построена
           content:
             application/json:
               schema:
@@ -827,6 +887,7 @@ paths:
             schema: { $ref: '#/components/schemas/BracketSwapRequest' }
       responses:
         '200':
+          description: Схватки после перестановки
           content:
             application/json:
               schema:
@@ -842,10 +903,11 @@ paths:
     get:
       tags: [Categories]
       operationId: getStandings
-      summary: Турнирная таблица / распределение мест (derived)
+      summary: Турнирная таблица и распределение мест
       security: []
       responses:
         '200':
+          description: Таблица мест
           content:
             application/json:
               schema:
@@ -875,6 +937,7 @@ paths:
           schema: { $ref: '#/components/schemas/RegStatus' }
       responses:
         '200':
+          description: Список заявок
           content:
             application/json:
               schema:
@@ -888,7 +951,7 @@ paths:
     post:
       tags: [Registrations]
       operationId: createRegistration
-      summary: Подать заявку (участник или секретарь)
+      summary: Подать заявку
       x-required-roles: [participant, coach, admin, weigh_in]
       requestBody:
         required: true
@@ -897,6 +960,7 @@ paths:
             schema: { $ref: '#/components/schemas/CreateRegistrationRequest' }
       responses:
         '201':
+          description: Заявка создана
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Registration' }
@@ -909,9 +973,11 @@ paths:
     get:
       tags: [Registrations]
       operationId: getRegistration
+      summary: Получить заявку
       x-required-roles: [participant, coach, admin, weigh_in, mat_secretary]
       responses:
         '200':
+          description: Карточка заявки
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Registration' }
@@ -919,6 +985,7 @@ paths:
     patch:
       tags: [Registrations]
       operationId: updateRegistration
+      summary: Обновить заявку
       x-required-roles: [admin, weigh_in]
       requestBody:
         required: true
@@ -927,16 +994,18 @@ paths:
             schema: { $ref: '#/components/schemas/UpdateRegistrationRequest' }
       responses:
         '200':
+          description: Заявка обновлена
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Registration' }
     delete:
       tags: [Registrations]
       operationId: deleteRegistration
-      summary: Отозвать заявку (до взвешивания)
+      summary: Отозвать заявку до взвешивания
       x-required-roles: [participant, coach, admin]
       responses:
-        '204': { description: Удалена }
+        '204':
+          description: Заявка удалена
         '409': { $ref: '#/components/responses/Conflict' }
 
   /registrations/{registrationId}/status:
@@ -945,7 +1014,7 @@ paths:
     post:
       tags: [Registrations]
       operationId: transitionRegistrationStatus
-      summary: Смена статуса заявки (approve/reject/disqualify/no_show)
+      summary: Сменить статус заявки
       x-required-roles: [admin, weigh_in]
       requestBody:
         required: true
@@ -954,6 +1023,7 @@ paths:
             schema: { $ref: '#/components/schemas/RegistrationStatusTransition' }
       responses:
         '200':
+          description: Новый статус заявки
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Registration' }
@@ -974,6 +1044,7 @@ paths:
             schema: { $ref: '#/components/schemas/WeighInRequest' }
       responses:
         '200':
+          description: Взвешивание зафиксировано
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Registration' }
@@ -989,7 +1060,7 @@ paths:
     post:
       tags: [Registrations]
       operationId: moveRegistrationCategory
-      summary: Перевести участника в другую категорию (до жеребьёвки)
+      summary: Перевести участника в другую категорию
       x-required-roles: [admin, weigh_in]
       requestBody:
         required: true
@@ -998,6 +1069,7 @@ paths:
             schema: { $ref: '#/components/schemas/MoveCategoryRequest' }
       responses:
         '200':
+          description: Участник переведён
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Registration' }
@@ -1012,6 +1084,7 @@ paths:
     get:
       tags: [Bouts]
       operationId: listBouts
+      summary: Список схваток турнира
       security: []
       parameters:
         - name: categoryId
@@ -1025,6 +1098,7 @@ paths:
           schema: { $ref: '#/components/schemas/BoutStatus' }
       responses:
         '200':
+          description: Список схваток
           content:
             application/json:
               schema:
@@ -1045,6 +1119,7 @@ paths:
             schema: { $ref: '#/components/schemas/CreateBoutRequest' }
       responses:
         '201':
+          description: Схватка создана
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Bout' }
@@ -1057,9 +1132,11 @@ paths:
     get:
       tags: [Bouts]
       operationId: getBout
+      summary: Получить схватку
       security: []
       responses:
         '200':
+          description: Карточка схватки
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Bout' }
@@ -1067,7 +1144,7 @@ paths:
     patch:
       tags: [Bouts]
       operationId: updateBout
-      summary: Правка углов, раунда, ковра, очереди (до старта)
+      summary: Правка углов, раунда, ковра, очереди
       x-required-roles: [admin, mat_secretary]
       requestBody:
         required: true
@@ -1076,6 +1153,7 @@ paths:
             schema: { $ref: '#/components/schemas/UpdateBoutRequest' }
       responses:
         '200':
+          description: Схватка обновлена
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Bout' }
@@ -1083,9 +1161,11 @@ paths:
     delete:
       tags: [Bouts]
       operationId: deleteBout
+      summary: Удалить схватку
       x-required-roles: [admin]
       responses:
-        '204': { description: Удалена }
+        '204':
+          description: Схватка удалена
         '409': { $ref: '#/components/responses/Conflict' }
 
   /bouts/{boutId}/status:
@@ -1094,7 +1174,7 @@ paths:
     post:
       tags: [Bouts]
       operationId: transitionBoutStatus
-      summary: Сменить статус схватки (warming_up / on_deck / active / paused / cancelled)
+      summary: Сменить статус схватки
       x-required-roles: [mat_secretary, admin]
       requestBody:
         required: true
@@ -1103,6 +1183,7 @@ paths:
             schema: { $ref: '#/components/schemas/BoutStatusTransition' }
       responses:
         '200':
+          description: Живое состояние схватки
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BoutLiveState' }
@@ -1123,6 +1204,7 @@ paths:
             schema: { $ref: '#/components/schemas/TimerAction' }
       responses:
         '200':
+          description: Живое состояние схватки
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BoutLiveState' }
@@ -1142,6 +1224,7 @@ paths:
             schema: { $ref: '#/components/schemas/HoldAction' }
       responses:
         '200':
+          description: Живое состояние схватки
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BoutLiveState' }
@@ -1161,6 +1244,7 @@ paths:
             schema: { $ref: '#/components/schemas/SubmissionAction' }
       responses:
         '200':
+          description: Живое состояние схватки
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BoutLiveState' }
@@ -1180,6 +1264,7 @@ paths:
             schema: { $ref: '#/components/schemas/MedicalAction' }
       responses:
         '200':
+          description: Живое состояние схватки
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BoutLiveState' }
@@ -1190,9 +1275,11 @@ paths:
     get:
       tags: [Bouts]
       operationId: listBoutEvents
+      summary: Журнал событий схватки
       x-required-roles: [admin, mat_secretary, announcer]
       responses:
         '200':
+          description: Список событий
           content:
             application/json:
               schema:
@@ -1204,7 +1291,7 @@ paths:
     post:
       tags: [Bouts]
       operationId: createBoutEvent
-      summary: Записать событие протокола (score/hold/warning/activity/remark/submission)
+      summary: Записать событие протокола
       x-required-roles: [mat_secretary, admin]
       parameters:
         - name: Idempotency-Key
@@ -1218,6 +1305,7 @@ paths:
             schema: { $ref: '#/components/schemas/CreateBoutEventRequest' }
       responses:
         '201':
+          description: Событие записано, состояние пересчитано
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BoutLiveState' }
@@ -1233,10 +1321,11 @@ paths:
     post:
       tags: [Bouts]
       operationId: revertBoutEvent
-      summary: Отменить ошибочное действие (пересчёт агрегатов)
+      summary: Отменить ошибочное действие
       x-required-roles: [mat_secretary, admin]
       responses:
         '200':
+          description: Состояние пересчитано
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BoutLiveState' }
@@ -1248,7 +1337,7 @@ paths:
     post:
       tags: [Bouts]
       operationId: finishBout
-      summary: Завершить схватку, зафиксировать победителя и классификационные очки
+      summary: Завершить схватку и зафиксировать победителя
       x-required-roles: [mat_secretary, admin]
       requestBody:
         required: true
@@ -1257,6 +1346,7 @@ paths:
             schema: { $ref: '#/components/schemas/FinishBoutRequest' }
       responses:
         '200':
+          description: Схватка завершена
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BoutLiveState' }
@@ -1277,6 +1367,7 @@ paths:
             schema: { $ref: '#/components/schemas/ReorderBoutRequest' }
       responses:
         '200':
+          description: Новая очередь ковра
           content:
             application/json:
               schema:
@@ -1296,10 +1387,11 @@ paths:
     get:
       tags: [Bouts]
       operationId: getMatQueue
-      summary: Очередь ковра (текущая + следующие 5)
+      summary: Очередь ковра (текущая и следующие 5)
       security: []
       responses:
         '200':
+          description: Текущая схватка и очередь
           content:
             application/json:
               schema:
@@ -1319,9 +1411,11 @@ paths:
     get:
       tags: [TeamMatches]
       operationId: listTeamMatches
+      summary: Список командных встреч
       security: []
       responses:
         '200':
+          description: Список командных встреч
           content:
             application/json:
               schema:
@@ -1333,6 +1427,7 @@ paths:
     post:
       tags: [TeamMatches]
       operationId: createTeamMatch
+      summary: Создать командную встречу
       x-required-roles: [admin]
       requestBody:
         required: true
@@ -1341,6 +1436,7 @@ paths:
             schema: { $ref: '#/components/schemas/CreateTeamMatchRequest' }
       responses:
         '201':
+          description: Командная встреча создана
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TeamMatch' }
@@ -1351,9 +1447,11 @@ paths:
     get:
       tags: [TeamMatches]
       operationId: getTeamMatch
+      summary: Получить командную встречу
       security: []
       responses:
         '200':
+          description: Карточка командной встречи
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TeamMatch' }
@@ -1361,6 +1459,7 @@ paths:
     patch:
       tags: [TeamMatches]
       operationId: updateTeamMatch
+      summary: Обновить командную встречу
       x-required-roles: [admin]
       requestBody:
         required: true
@@ -1369,15 +1468,18 @@ paths:
             schema: { $ref: '#/components/schemas/UpdateTeamMatchRequest' }
       responses:
         '200':
+          description: Командная встреча обновлена
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TeamMatch' }
     delete:
       tags: [TeamMatches]
       operationId: deleteTeamMatch
+      summary: Удалить командную встречу
       x-required-roles: [admin]
       responses:
-        '204': { description: Удалена }
+        '204':
+          description: Командная встреча удалена
 
   /team-matches/{teamMatchId}/status:
     parameters:
@@ -1385,6 +1487,7 @@ paths:
     post:
       tags: [TeamMatches]
       operationId: transitionTeamMatchStatus
+      summary: Сменить статус командной встречи
       x-required-roles: [admin, mat_secretary]
       requestBody:
         required: true
@@ -1393,6 +1496,7 @@ paths:
             schema: { $ref: '#/components/schemas/TeamMatchStatusTransition' }
       responses:
         '200':
+          description: Новый статус командной встречи
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TeamMatch' }
@@ -1411,6 +1515,7 @@ paths:
       security: []
       responses:
         '200':
+          description: Состояние трекера
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TrackerState' }
@@ -1427,7 +1532,7 @@ paths:
       security: []
       responses:
         '200':
-          description: SSE-поток `TrackerState`
+          description: SSE-поток событий TrackerState
           content:
             text/event-stream:
               schema: { type: string }
@@ -1446,6 +1551,7 @@ paths:
       security: []
       responses:
         '200':
+          description: Живое состояние ковра
           content:
             application/json:
               schema:
@@ -1466,11 +1572,11 @@ paths:
     get:
       tags: [Public]
       operationId: streamLiveMat
-      summary: SSE-поток ковра (счёт, таймеры, очередь)
+      summary: SSE-поток ковра
       security: []
       responses:
         '200':
-          description: SSE-поток `BoutLiveState`
+          description: SSE-поток событий BoutLiveState
           content:
             text/event-stream:
               schema: { type: string }
@@ -1485,6 +1591,7 @@ paths:
       security: []
       responses:
         '200':
+          description: Итоговые результаты турнира
           content:
             application/json:
               schema:
@@ -1598,7 +1705,7 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     Conflict:
-      description: Конфликт состояния / инвариантов
+      description: Конфликт состояния или инвариантов
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -1680,6 +1787,7 @@ components:
         total: { type: integer }
         page: { type: integer }
         pageSize: { type: integer }
+
     Problem:
       type: object
       required: [type, title, status]
@@ -1708,6 +1816,7 @@ components:
         globalRole: { $ref: '#/components/schemas/UserRole' }
         status: { type: string, enum: [active, blocked] }
         createdAt: { type: string, format: date-time }
+
     CreateUserRequest:
       type: object
       required: [fullName]
@@ -1716,6 +1825,7 @@ components:
         telegramId: { type: integer }
         fullName: { type: string }
         globalRole: { $ref: '#/components/schemas/UserRole' }
+
     UpdateUserRequest:
       type: object
       properties:
@@ -1734,6 +1844,7 @@ components:
         city: { type: string }
         regionSubject: { type: string, nullable: true }
         createdAt: { type: string, format: date-time }
+
     CreateClubRequest:
       type: object
       required: [name, city]
@@ -1741,6 +1852,7 @@ components:
         name: { type: string }
         city: { type: string }
         regionSubject: { type: string }
+
     UpdateClubRequest:
       type: object
       properties:
@@ -1762,6 +1874,7 @@ components:
         photoUrl: { type: string, format: uri, nullable: true }
         regionSubject: { type: string, nullable: true }
         createdAt: { type: string, format: date-time }
+
     CreateAthleteRequest:
       type: object
       required: [fullName, birthDate, gender]
@@ -1774,6 +1887,7 @@ components:
         sportRank: { type: string }
         photoUrl: { type: string, format: uri }
         regionSubject: { type: string }
+
     UpdateAthleteRequest:
       type: object
       properties:
@@ -1803,6 +1917,7 @@ components:
         createdBy: { type: string, format: uuid }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+
     CreateTournamentRequest:
       type: object
       required: [title, eventDate, location, matsCount]
@@ -1816,6 +1931,7 @@ components:
         holdPointsCap: { type: integer, default: 4 }
         coverUrl: { type: string, format: uri }
         patternSeed: { type: string }
+
     UpdateTournamentRequest:
       type: object
       properties:
@@ -1828,6 +1944,7 @@ components:
         holdPointsCap: { type: integer }
         coverUrl: { type: string, format: uri, nullable: true }
         patternSeed: { type: string }
+
     TournamentStatusTransition:
       type: object
       required: [status]
@@ -1845,6 +1962,7 @@ components:
         pinCode: { type: string }
         isActive: { type: boolean }
         createdAt: { type: string, format: date-time }
+
     GenerateStaffPinsRequest:
       type: object
       required: [role]
@@ -1863,13 +1981,14 @@ components:
         gender: { type: string, enum: [M, F] }
         birthYearMin: { type: integer }
         birthYearMax: { type: integer }
-        weightLimitKg: { type: number, multipleOf: 0.01 }
+        weightLimitKg: { type: number }
         systemType: { $ref: '#/components/schemas/BracketSystem' }
         assignedMat: { type: integer, nullable: true }
         boutDurationSec: { type: integer }
         status: { $ref: '#/components/schemas/CategoryStatus' }
         isDrawn: { type: boolean }
         createdAt: { type: string, format: date-time }
+
     CreateCategoryRequest:
       type: object
       required: [gender, birthYearMin, birthYearMax, weightLimitKg, systemType]
@@ -1881,6 +2000,7 @@ components:
         systemType: { $ref: '#/components/schemas/BracketSystem' }
         assignedMat: { type: integer }
         boutDurationSec: { type: integer }
+
     UpdateCategoryRequest:
       type: object
       properties:
@@ -1890,22 +2010,26 @@ components:
         systemType: { $ref: '#/components/schemas/BracketSystem' }
         assignedMat: { type: integer, nullable: true }
         boutDurationSec: { type: integer }
+
     CategoryStatusTransition:
       type: object
       required: [status]
       properties:
         status: { $ref: '#/components/schemas/CategoryStatus' }
         reason: { type: string }
+
     DrawRequest:
       type: object
       properties:
         seed: { type: string }
         splitByClub: { type: boolean, default: true }
+
     BracketBuildRequest:
       type: object
       properties:
         systemType: { $ref: '#/components/schemas/BracketSystem' }
         seed: { type: string }
+
     BracketSwapRequest:
       type: object
       required: [boutId, corner, toRegId]
@@ -1924,9 +2048,15 @@ components:
         roundIndex: { type: integer }
         slotIndex: { type: integer }
         nextWinBoutId: { type: string, format: uuid, nullable: true }
-        nextWinCorner: { allOf: [{ $ref: '#/components/schemas/CornerColor' }], nullable: true }
+        nextWinCorner:
+          type: string
+          enum: [red, blue]
+          nullable: true
         nextLoseBoutId: { type: string, format: uuid, nullable: true }
-        nextLoseCorner: { allOf: [{ $ref: '#/components/schemas/CornerColor' }], nullable: true }
+        nextLoseCorner:
+          type: string
+          enum: [red, blue]
+          nullable: true
 
     # ---------- Registrations ----------
     Registration:
@@ -1948,6 +2078,7 @@ components:
         regionSubject: { type: string, nullable: true }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+
     CreateRegistrationRequest:
       type: object
       required: [athleteId, categoryId]
@@ -1955,6 +2086,7 @@ components:
         athleteId: { type: string, format: uuid }
         categoryId: { type: string, format: uuid }
         regionSubject: { type: string }
+
     UpdateRegistrationRequest:
       type: object
       properties:
@@ -1964,12 +2096,14 @@ components:
         insuranceValid: { type: boolean }
         antidopingCertNumber: { type: string }
         regionSubject: { type: string }
+
     RegistrationStatusTransition:
       type: object
       required: [status]
       properties:
         status: { $ref: '#/components/schemas/RegStatus' }
         reason: { type: string }
+
     WeighInRequest:
       type: object
       required: [exactWeightKg]
@@ -1978,6 +2112,7 @@ components:
         medicalClearance: { type: boolean, default: true }
         insuranceValid: { type: boolean, default: true }
         antidopingCertNumber: { type: string }
+
     MoveCategoryRequest:
       type: object
       required: [categoryId]
@@ -2012,13 +2147,31 @@ components:
         timerStartedAt: { type: string, format: date-time, nullable: true }
         holdSeconds: { type: number }
         holdRunning: { type: boolean }
-        holdCorner: { allOf: [{ $ref: '#/components/schemas/CornerColor' }], nullable: true }
+        holdCorner:
+          type: string
+          enum: [red, blue]
+          nullable: true
         submissionSeconds: { type: number }
-        submissionCorner: { allOf: [{ $ref: '#/components/schemas/CornerColor' }], nullable: true }
+        submissionCorner:
+          type: string
+          enum: [red, blue]
+          nullable: true
         medicalRedSeconds: { type: integer, minimum: 0, maximum: 120 }
         medicalBlueSeconds: { type: integer, minimum: 0, maximum: 120 }
         winnerRegId: { type: string, format: uuid, nullable: true }
-        winMethod: { allOf: [{ $ref: '#/components/schemas/WinMethod' }], nullable: true }
+        winMethod:
+          type: string
+          nullable: true
+          enum:
+            - points
+            - superiority
+            - submission
+            - disqualification
+            - walkover
+            - decision
+            - throw
+            - knockout
+            - choke
         classPtsRed: { type: number }
         classPtsBlue: { type: number }
         durationSec: { type: integer }
@@ -2038,6 +2191,7 @@ components:
         redRegId: { type: string, format: uuid }
         blueRegId: { type: string, format: uuid }
         teamMatchId: { type: string, format: uuid }
+
     UpdateBoutRequest:
       type: object
       properties:
@@ -2046,30 +2200,35 @@ components:
         roundName: { type: string }
         redRegId: { type: string, format: uuid }
         blueRegId: { type: string, format: uuid }
+
     BoutStatusTransition:
       type: object
       required: [status]
       properties:
         status: { $ref: '#/components/schemas/BoutStatus' }
         reason: { type: string }
+
     TimerAction:
       type: object
       required: [action]
       properties:
         action: { type: string, enum: [start, pause, sync] }
         clientTimestamp: { type: string, format: date-time }
+
     HoldAction:
       type: object
       required: [action, corner]
       properties:
         action: { type: string, enum: [start, stop] }
         corner: { $ref: '#/components/schemas/CornerColor' }
+
     SubmissionAction:
       type: object
       required: [action, corner]
       properties:
         action: { type: string, enum: [start, stop] }
         corner: { $ref: '#/components/schemas/CornerColor' }
+
     MedicalAction:
       type: object
       required: [action, corner]
@@ -2156,6 +2315,7 @@ components:
         winnerClubId: { type: string, format: uuid, nullable: true }
         status: { $ref: '#/components/schemas/TeamMatchStatus' }
         createdAt: { type: string, format: date-time }
+
     CreateTeamMatchRequest:
       type: object
       required: [roundName, redClubId, blueClubId]
@@ -2166,6 +2326,7 @@ components:
         boutIds:
           type: array
           items: { type: string, format: uuid }
+
     UpdateTeamMatchRequest:
       type: object
       properties:
@@ -2173,6 +2334,7 @@ components:
         boutIds:
           type: array
           items: { type: string, format: uuid }
+
     TeamMatchStatusTransition:
       type: object
       required: [status]
@@ -2200,18 +2362,21 @@ components:
       required: [phoneOrTelegram]
       properties:
         phoneOrTelegram: { type: string }
+
     VerifyOtpRequest:
       type: object
       required: [phoneOrTelegram, code]
       properties:
         phoneOrTelegram: { type: string }
         code: { type: string }
+
     StaffPinLoginRequest:
       type: object
       required: [tournamentId, pinCode]
       properties:
         tournamentId: { type: string, format: uuid }
         pinCode: { type: string }
+
     AuthResponse:
       type: object
       properties:
@@ -2225,6 +2390,7 @@ components:
             tournamentId: { type: string, format: uuid }
             role: { $ref: '#/components/schemas/UserRole' }
             matNumber: { type: integer, nullable: true }
+
     MeResponse:
       type: object
       properties:
@@ -2247,7 +2413,10 @@ components:
         matNumber: { type: integer, nullable: true }
         queueOffset: { type: integer }
         status: { type: string, enum: [scheduled, warming_up, on_deck, active, finished] }
-        corner: { allOf: [{ $ref: '#/components/schemas/CornerColor' }], nullable: true }
+        corner:
+          type: string
+          enum: [red, blue]
+          nullable: true
         opponentName: { type: string, nullable: true }
         boutId: { type: string, format: uuid, nullable: true }
         updatedAt: { type: string, format: date-time }
