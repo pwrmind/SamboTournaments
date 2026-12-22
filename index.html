@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Самбо ФИАС — Исправленный прототип</title>
+  <title>Самбо ФИАС — Исправленный экран сеток</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
   <style>
@@ -33,7 +33,7 @@
     <!-- 1. СПИСОК ТУРНИРОВ                                         -->
     <!-- ========================================================= -->
     <template x-if="screen === 'home'">
-      <div class="flex flex-col h-full">
+      <div class="flex-1 min-h-0 flex flex-col">
         <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-3 flex items-center gap-2">
           <input x-model="search" type="text" placeholder="Поиск турнира, клуба, города..."
                  class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-500" />
@@ -42,7 +42,7 @@
           </button>
         </header>
 
-        <main class="flex-1 overflow-y-auto overscroll-contain px-3 sm:px-4 py-3 space-y-3">
+        <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-4 py-3 space-y-3">
           <div class="flex gap-2 overflow-x-auto no-scrollbar -mx-3 sm:-mx-4 px-3 sm:px-4 py-0.5">
             <template x-for="st in ['Все', 'Идут схватки', 'Взвешивание', 'Регистрация']" :key="st">
               <button @click="filterStatus = st"
@@ -91,13 +91,13 @@
     <!-- 2. ДЕТАЛИ ТУРНИРА                                          -->
     <!-- ========================================================= -->
     <template x-if="screen === 'tournament'">
-      <div class="flex flex-col h-full">
+      <div class="flex-1 min-h-0 flex flex-col">
         <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-3 flex items-center justify-between gap-2">
           <button @click="screen = 'home'" class="text-xs text-slate-500 hover:text-slate-900 font-medium">← Все турниры</button>
           <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border" :class="statusClass(current.status)" x-text="statusLabel(current.status)"></span>
         </header>
 
-        <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
+        <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
           <div class="card relative overflow-hidden p-4 sm:p-5 min-h-[140px] flex flex-col justify-end">
             <div class="absolute inset-0 bg-cover bg-center pointer-events-none"
                  :style="{ backgroundImage: 'url(' + JSON.stringify(getTournamentCover(current)) + ')' }"></div>
@@ -110,7 +110,6 @@
             </div>
           </div>
 
-          <!-- Статус турнира -->
           <div class="card p-3.5 sm:p-4 space-y-2.5">
             <div class="flex justify-between items-center">
               <span class="text-xs text-slate-500 font-medium">Статус турнира</span>
@@ -147,11 +146,10 @@
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button @click="tournamentTab = 'categories'" class="px-4 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs">Категории и участники</button>
-              <button @click="tournamentTab = 'bouts'" class="px-4 py-2.5 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs">Схватки и сетка</button>
+              <button @click="screen = 'bracket'" class="px-4 py-2.5 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs">Открыть сетки</button>
             </div>
           </div>
 
-          <!-- Категории -->
           <div x-show="tournamentTab === 'categories'" class="space-y-2.5">
             <div class="flex justify-between items-center">
               <span class="text-xs text-slate-500" x-text="`Категорий: ${current.categories.length}`"></span>
@@ -175,18 +173,13 @@
             </template>
           </div>
 
-          <!-- Схватки -->
           <div x-show="tournamentTab === 'bouts'" class="space-y-2.5">
             <div class="flex justify-between items-center">
               <span class="text-xs text-slate-500" x-text="`Схваток: ${current.bouts.length}`"></span>
               <button @click="openCreateBout()" class="px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold">+ Создать схватку</button>
             </div>
-            <div x-show="current.categories.length === 0" class="card p-4 text-xs text-slate-500 text-center space-y-2">
-              <div>Сначала создайте категорию и взвесьте участников.</div>
-              <button @click="tournamentTab = 'categories'" class="px-4 py-2 rounded-full bg-blue-600 text-white font-semibold">К категориям</button>
-            </div>
             <template x-for="b in current.bouts" :key="b.id">
-              <div class="card p-3.5 space-y-2 cursor-pointer hover:border-blue-300 transition" @click="openJudge(b)">
+              <div class="card p-3.5 space-y-2 cursor-pointer hover:border-blue-300 transition" @click="openJudge(b, 'tournament')">
                 <div class="flex justify-between items-center text-xs">
                   <span class="text-slate-500" x-text="`${b.roundName} • №${b.queueOrder} • Ковёр ${b.matNumber}`"></span>
                   <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border" :class="boutStatusClass(b.status)" x-text="boutStatusLabel(b.status)"></span>
@@ -206,14 +199,13 @@
             </template>
           </div>
 
-          <!-- Live -->
           <div x-show="tournamentTab === 'live'" class="card p-3.5 sm:p-4 space-y-3">
             <div class="flex justify-between items-center">
               <span class="text-xs text-slate-500">Активные схватки</span>
               <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">На ковре</span>
             </div>
             <template x-for="b in activeBouts()" :key="b.id">
-              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex justify-between items-center gap-2 cursor-pointer" @click="openJudge(b)">
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex justify-between items-center gap-2 cursor-pointer" @click="openJudge(b, 'tournament')">
                 <div class="min-w-0">
                   <div class="text-rose-600 font-semibold text-sm truncate" x-text="`Красный: ${regName(b.redRegId)}`"></div>
                   <div class="text-blue-600 font-semibold text-sm truncate" x-text="`Синий: ${regName(b.blueRegId)}`"></div>
@@ -231,15 +223,242 @@
     </template>
 
     <!-- ========================================================= -->
+    <!-- 2.5. ЭКРАН СЕТОК И КРУГОВОЙ ТАБЛИЦЫ (ДОБАВЛЕН)            -->
+    <!-- ========================================================= -->
+    <template x-if="screen === 'bracket'">
+      <div class="flex-1 min-h-0 flex flex-col">
+        <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+          <button @click="screen = 'tournament'" class="text-xs text-slate-500 hover:text-slate-900 font-medium shrink-0">← Турнир</button>
+          <div class="flex gap-1.5">
+            <button @click="bracketMode = 'olympic'"
+                    :class="bracketMode === 'olympic' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-700'"
+                    class="px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap">Сетка + утешение</button>
+            <button @click="bracketMode = 'round'"
+                    :class="bracketMode === 'round' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-700'"
+                    class="px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap">Круговая</button>
+          </div>
+        </header>
+
+        <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
+          <!-- Если нет турнира/категорий -->
+          <div x-show="!current || current.categories.length === 0" class="card p-4 text-center space-y-3 text-sm">
+            <div class="text-slate-600">В турнире ещё нет категорий для построения сетки.</div>
+            <button @click="screen = 'tournament'; tournamentTab = 'categories'" class="px-5 py-2.5 rounded-full bg-blue-600 text-white font-semibold text-xs">
+              Перейти к категориям
+            </button>
+          </div>
+
+          <template x-if="current && current.categories.length > 0">
+            <div class="space-y-3">
+              <!-- Выбор категории -->
+              <div class="card p-3.5 space-y-2 text-xs">
+                <label class="block text-slate-500 font-medium">Категория</label>
+                <select x-model.number="bracketCategoryId"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm font-semibold text-slate-900">
+                  <template x-for="cat in current.categories" :key="cat.id">
+                    <option :value="cat.id" x-text="`${categoryTitle(cat)} (${catStatusLabel(cat.status)})`"></option>
+                  </template>
+                </select>
+                <div class="flex justify-between text-slate-500 pt-1" x-show="bracketCategory()">
+                  <span x-text="`Система: ${systemLabel(bracketCategory()?.systemType || '')}`"></span>
+                  <span x-text="`Схваток: ${bracketBouts().length}`"></span>
+                </div>
+              </div>
+
+              <!-- ОЛИМПИЙСКАЯ СЕТКА -->
+              <div x-show="bracketMode === 'olympic'" class="space-y-3">
+                <div class="card p-3 sm:p-4 space-y-3">
+                  <div class="flex justify-between items-center">
+                    <span class="text-xs font-semibold text-slate-700">Олимпийская сетка с утешением</span>
+                    <button @click="openCreateBout(bracketCategoryId)" class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold">+ Схватка</button>
+                  </div>
+
+                  <!-- Если схваток нет -->
+                  <div x-show="bracketBouts().length === 0" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500 space-y-2">
+                    <div>Схватки для категории ещё не созданы.</div>
+                    <button @click="openCreateBout(bracketCategoryId)" class="px-4 py-2 rounded-full bg-blue-600 text-white font-semibold">Создать первую схватку</button>
+                  </div>
+
+                  <!-- Сетка по раундам -->
+                  <div x-show="bracketBouts().length > 0" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs items-start">
+                    <!-- 1/4 -->
+                    <div class="space-y-2">
+                      <div class="text-[11px] text-slate-400 font-semibold uppercase">1/4 финала / Круг 1</div>
+                      <template x-for="b in olympicRoundBouts('1/4')" :key="b.id">
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 cursor-pointer hover:border-blue-300"
+                             @click="openJudge(b, 'bracket')">
+                          <div class="flex justify-between text-[10px] text-slate-400">
+                            <span x-text="`${b.roundName} • №${b.queueOrder}`"></span>
+                            <span x-text="boutStatusLabel(b.status)"></span>
+                          </div>
+                          <div class="flex justify-between gap-2">
+                            <span class="flex items-center gap-1.5 min-w-0">
+                              <span class="w-1 h-4 rounded-full bg-rose-500 shrink-0"></span>
+                              <span class="font-semibold text-slate-900 truncate" x-text="regName(b.redRegId)"></span>
+                            </span>
+                            <span class="font-bold tabular-nums text-slate-900" x-text="b.redScore"></span>
+                          </div>
+                          <div class="flex justify-between gap-2">
+                            <span class="flex items-center gap-1.5 min-w-0">
+                              <span class="w-1 h-4 rounded-full bg-blue-600 shrink-0"></span>
+                              <span class="font-semibold text-slate-700 truncate" x-text="regName(b.blueRegId)"></span>
+                            </span>
+                            <span class="font-bold tabular-nums text-slate-700" x-text="b.blueScore"></span>
+                          </div>
+                        </div>
+                      </template>
+                    </div>
+
+                    <!-- 1/2 -->
+                    <div class="space-y-2">
+                      <div class="text-[11px] text-slate-400 font-semibold uppercase">1/2 финала / Круг 2</div>
+                      <template x-for="b in olympicRoundBouts('1/2')" :key="b.id">
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 cursor-pointer hover:border-blue-300"
+                             @click="openJudge(b, 'bracket')">
+                          <div class="flex justify-between text-[10px] text-slate-400">
+                            <span x-text="`${b.roundName} • №${b.queueOrder}`"></span>
+                            <span x-text="boutStatusLabel(b.status)"></span>
+                          </div>
+                          <div class="flex justify-between gap-2">
+                            <span class="flex items-center gap-1.5 min-w-0">
+                              <span class="w-1 h-4 rounded-full bg-rose-500 shrink-0"></span>
+                              <span class="font-semibold text-slate-900 truncate" x-text="regName(b.redRegId)"></span>
+                            </span>
+                            <span class="font-bold tabular-nums text-slate-900" x-text="b.redScore"></span>
+                          </div>
+                          <div class="flex justify-between gap-2">
+                            <span class="flex items-center gap-1.5 min-w-0">
+                              <span class="w-1 h-4 rounded-full bg-blue-600 shrink-0"></span>
+                              <span class="font-semibold text-slate-700 truncate" x-text="regName(b.blueRegId)"></span>
+                            </span>
+                            <span class="font-bold tabular-nums text-slate-700" x-text="b.blueScore"></span>
+                          </div>
+                        </div>
+                      </template>
+                      <div x-show="olympicRoundBouts('1/2').length === 0" class="p-2.5 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-slate-400 text-center">
+                        Ожидает победителей 1/4
+                      </div>
+                    </div>
+
+                    <!-- Финал -->
+                    <div class="space-y-2">
+                      <div class="text-[11px] text-blue-600 font-semibold uppercase">Финал</div>
+                      <template x-for="b in olympicRoundBouts('Финал')" :key="b.id">
+                        <div class="p-3 rounded-2xl bg-blue-50/50 border-2 border-blue-500 space-y-2 cursor-pointer"
+                             @click="openJudge(b, 'bracket')">
+                          <div class="flex justify-between text-[10px] text-blue-600 font-semibold">
+                            <span x-text="`${b.roundName} • №${b.queueOrder}`"></span>
+                            <span x-text="boutStatusLabel(b.status)"></span>
+                          </div>
+                          <div class="p-2 rounded-xl bg-white border border-blue-200 flex justify-between items-center">
+                            <span class="font-semibold text-slate-900 truncate" x-text="regName(b.redRegId)"></span>
+                            <span class="font-bold tabular-nums" x-text="b.redScore"></span>
+                          </div>
+                          <div class="p-2 rounded-xl bg-white border border-slate-200 flex justify-between items-center">
+                            <span class="font-semibold text-slate-700 truncate" x-text="regName(b.blueRegId)"></span>
+                            <span class="font-bold tabular-nums" x-text="b.blueScore"></span>
+                          </div>
+                        </div>
+                      </template>
+                      <div x-show="olympicRoundBouts('Финал').length === 0" class="p-3 rounded-2xl bg-blue-50/30 border border-dashed border-blue-300 text-blue-500 text-center">
+                        Ожидает победителей 1/2
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Пьедестал / Бронза -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 border-t border-slate-100 text-xs">
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div class="text-slate-400 mb-1">Бронза А (утешение от финалистов)</div>
+                      <div class="font-medium text-slate-700" x-text="bronzeText('Бронза А')"></div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div class="text-slate-400 mb-1">Бронза Б (утешение от полуфиналистов)</div>
+                      <div class="font-medium text-slate-700" x-text="bronzeText('Бронза Б')"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- КРУГОВАЯ ТАБЛИЦА -->
+              <div x-show="bracketMode === 'round'" class="card p-3 sm:p-4 space-y-3 text-xs">
+                <div class="flex justify-between items-center">
+                  <span class="font-semibold text-slate-700">Круговая система</span>
+                  <button @click="openCreateBout(bracketCategoryId)" class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold">+ Схватка</button>
+                </div>
+
+                <div class="overflow-x-auto no-scrollbar -mx-1 px-1">
+                  <table class="w-full min-w-[460px] text-left border-collapse">
+                    <thead>
+                      <tr class="text-slate-400 border-b border-slate-100">
+                        <th class="py-2 pr-2 font-medium">Участник</th>
+                        <th class="py-2 px-2 font-medium text-center">Схваток</th>
+                        <th class="py-2 px-2 font-medium text-center">Побед</th>
+                        <th class="py-2 px-2 font-medium text-center">4:0</th>
+                        <th class="py-2 px-2 font-medium text-center">Очки</th>
+                        <th class="py-2 pl-2 font-medium text-right">Место</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      <template x-for="row in roundRobinStandings()" :key="row.reg.id">
+                        <tr>
+                          <td class="py-2.5 pr-2 font-semibold text-slate-900 whitespace-nowrap">
+                            <span x-text="`№${row.reg.drawNumber || '—'} ${row.reg.name}`"></span>
+                            <div class="text-[10px] text-slate-400 font-normal" x-text="row.reg.club"></div>
+                          </td>
+                          <td class="py-2.5 px-2 text-center tabular-nums" x-text="row.fights"></td>
+                          <td class="py-2.5 px-2 text-center tabular-nums" x-text="row.wins"></td>
+                          <td class="py-2.5 px-2 text-center tabular-nums" x-text="row.cleanWins"></td>
+                          <td class="py-2.5 px-2 text-center font-bold tabular-nums" x-text="row.classPoints.toFixed(1).replace('.0', '')"></td>
+                          <td class="py-2.5 pl-2 text-right">
+                            <span class="px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap"
+                                  :class="row.place === 1 ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'"
+                                  x-text="`${row.place} место`"></span>
+                          </td>
+                        </tr>
+                      </template>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div x-show="roundRobinStandings().length === 0" class="p-4 text-center text-slate-400">
+                  В категории нет взвешенных участников.
+                </div>
+
+                <!-- Список схваток категории -->
+                <div class="pt-3 border-t border-slate-100 space-y-2">
+                  <div class="text-slate-500 font-medium">Встречи категории</div>
+                  <template x-for="b in bracketBouts()" :key="b.id">
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 cursor-pointer hover:border-blue-300"
+                         @click="openJudge(b, 'bracket')">
+                      <div class="min-w-0">
+                        <div class="text-[10px] text-slate-400" x-text="`${b.roundName} • №${b.queueOrder}`"></div>
+                        <div class="font-semibold text-slate-900 truncate" x-text="`${regName(b.redRegId)} — ${regName(b.blueRegId)}`"></div>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <div class="font-bold tabular-nums text-slate-900" x-text="`${b.redScore}:${b.blueScore}`"></div>
+                        <div class="text-[10px] text-slate-400" x-text="boutStatusLabel(b.status)"></div>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </template>
+        </main>
+      </div>
+    </template>
+
+    <!-- ========================================================= -->
     <!-- 3. СОЗДАНИЕ КАТЕГОРИИ                                      -->
     <!-- ========================================================= -->
     <template x-if="screen === 'create_category'">
-      <div class="flex flex-col h-full">
+      <div class="flex-1 min-h-0 flex flex-col">
         <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between">
           <button @click="screen = 'tournament'; tournamentTab = 'categories'" class="text-xs text-slate-500 hover:text-slate-900">← К категориям</button>
           <span class="text-xs font-semibold text-slate-700">Новая категория</span>
         </header>
-        <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
+        <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
           <div class="card p-3.5 sm:p-4 space-y-3 text-sm">
             <div>
               <label class="block text-xs text-slate-500 mb-1">Пол</label>
@@ -288,12 +507,12 @@
     <!-- 4. ДЕТАЛИ КАТЕГОРИИ                                        -->
     <!-- ========================================================= -->
     <template x-if="screen === 'category'">
-      <div class="flex flex-col h-full">
+      <div class="flex-1 min-h-0 flex flex-col">
         <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between">
           <button @click="screen = 'tournament'; tournamentTab = 'categories'" class="text-xs text-slate-500 hover:text-slate-900">← К категориям</button>
           <span class="text-xs font-semibold text-slate-700 truncate max-w-[60%]" x-text="categoryTitle(currentCat)"></span>
         </header>
-        <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
+        <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
           <div class="card p-3.5 space-y-2 text-xs">
             <div class="flex justify-between"><span class="text-slate-500">Пол</span><span class="font-semibold text-slate-900" x-text="currentCat.gender === 'M' ? 'Юноши' : 'Девушки'"></span></div>
             <div class="flex justify-between"><span class="text-slate-500">Годы рождения</span><span class="font-semibold text-slate-900 tabular-nums" x-text="`${currentCat.birthYearMin}–${currentCat.birthYearMax}`"></span></div>
@@ -328,7 +547,7 @@
           <div class="space-y-2 pt-2 border-t border-slate-100">
             <div class="text-xs text-slate-500 font-medium">Схватки категории</div>
             <template x-for="b in categoryBouts(currentCat.id)" :key="b.id">
-              <div class="card p-3 space-y-1.5 cursor-pointer hover:border-blue-300" @click="openJudge(b)">
+              <div class="card p-3 space-y-1.5 cursor-pointer hover:border-blue-300" @click="openJudge(b, 'category')">
                 <div class="flex justify-between text-xs text-slate-500">
                   <span x-text="`${b.roundName} • №${b.queueOrder}`"></span>
                   <span x-text="boutStatusLabel(b.status)"></span>
@@ -346,127 +565,109 @@
     </template>
 
     <!-- ========================================================= -->
-    <!-- 5. СОЗДАНИЕ СХВАТКИ (ИСПРАВЛЕНО)                           -->
+    <!-- 5. СОЗДАНИЕ СХВАТКИ                                        -->
     <!-- ========================================================= -->
     <template x-if="screen === 'create_bout'">
-      <div class="flex flex-col h-full">
+      <div class="flex-1 min-h-0 flex flex-col">
         <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between">
           <button @click="screen = 'tournament'; tournamentTab = 'bouts'" class="text-xs text-slate-500 hover:text-slate-900">← К схваткам</button>
           <span class="text-xs font-semibold text-slate-700">Новая схватка</span>
         </header>
-        <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
-
-          <!-- Если нет категорий -->
+        <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
           <div x-show="current.categories.length === 0" class="card p-4 text-center space-y-3 text-sm">
             <div class="text-slate-600">В турнире ещё нет категорий.</div>
             <button @click="openCreateCategory()" class="px-5 py-2.5 rounded-full bg-blue-600 text-white font-semibold text-xs">Создать категорию</button>
           </div>
 
           <template x-if="current.categories.length > 0">
-            <div class="space-y-3">
-              <div class="card p-3.5 sm:p-4 space-y-3 text-sm">
-                <div>
-                  <label class="block text-xs text-slate-500 mb-1">Категория</label>
-                  <select x-model.number="newBout.categoryId" @change="onBoutCategoryChange()"
-                          class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm">
-                    <template x-for="cat in current.categories" :key="cat.id">
-                      <option :value="cat.id" x-text="`${categoryTitle(cat)} (взвешено: ${categoryRegs(cat.id).filter(r => r.status === 'weighed_in').length})`"></option>
+            <div class="card p-3.5 sm:p-4 space-y-3 text-sm">
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">Категория</label>
+                <select x-model.number="newBout.categoryId" @change="onBoutCategoryChange()"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm">
+                  <template x-for="cat in current.categories" :key="cat.id">
+                    <option :value="cat.id" x-text="`${categoryTitle(cat)} (взвешено: ${categoryRegs(cat.id).filter(r => r.status === 'weighed_in').length})`"></option>
+                  </template>
+                </select>
+              </div>
+
+              <div x-show="eligibleRegsForBout().length === 0" class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 space-y-2">
+                <div>В выбранной категории нет взвешенных участников (статус «Допущен»).</div>
+                <button @click="openWeighIn(newBout.categoryId)" class="px-3.5 py-1.5 rounded-full bg-white border border-amber-300 font-semibold text-amber-900">Перейти к взвешиванию</button>
+              </div>
+
+              <template x-if="eligibleRegsForBout().length > 0">
+                <div class="space-y-3">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-xs text-rose-600 font-semibold mb-1">Красный угол</label>
+                      <select x-model.number="newBout.redRegId" class="w-full bg-rose-50/50 border border-rose-200 rounded-full px-4 py-2.5 text-sm">
+                        <option :value="null">— выберите участника —</option>
+                        <template x-for="r in eligibleForCorner('red')" :key="r.id">
+                          <option :value="r.id" x-text="`${r.name} (${r.club}, ${r.weight} кг)`"></option>
+                        </template>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-xs text-blue-600 font-semibold mb-1">Синий угол</label>
+                      <select x-model.number="newBout.blueRegId" class="w-full bg-blue-50/50 border border-blue-200 rounded-full px-4 py-2.5 text-sm">
+                        <option :value="null">— выберите участника —</option>
+                        <template x-for="r in eligibleForCorner('blue')" :key="r.id">
+                          <option :value="r.id" x-text="`${r.name} (${r.club}, ${r.weight} кг)`"></option>
+                        </template>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="space-y-2">
+                    <div class="text-xs text-slate-500">Быстрое назначение:</div>
+                    <template x-for="r in eligibleRegsForBout()" :key="r.id">
+                      <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                          <div class="font-semibold text-slate-900 text-sm truncate" x-text="r.name"></div>
+                          <div class="text-slate-500 truncate" x-text="`${r.club} • ${r.weight} кг`"></div>
+                        </div>
+                        <div class="flex gap-1.5 shrink-0">
+                          <button type="button" @click="assignCorner('red', r.id)"
+                                  :class="newBout.redRegId === r.id ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-600 border-rose-200 hover:bg-rose-50'"
+                                  class="px-3 py-1.5 rounded-full border font-semibold transition">Красный</button>
+                          <button type="button" @click="assignCorner('blue', r.id)"
+                                  :class="newBout.blueRegId === r.id ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-blue-600 border-blue-200 hover:bg-blue-50'"
+                                  class="px-3 py-1.5 rounded-full border font-semibold transition">Синий</button>
+                        </div>
+                      </div>
                     </template>
+                  </div>
+                </div>
+              </template>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-500 mb-1">Раунд</label>
+                  <select x-model="newBout.roundName" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm">
+                    <option value="1/4">1/4</option>
+                    <option value="1/2">1/2</option>
+                    <option value="Финал">Финал</option>
+                    <option value="Круг 1">Круг 1</option>
+                    <option value="Круг 2">Круг 2</option>
+                    <option value="Круг 3">Круг 3</option>
                   </select>
                 </div>
-
-                <!-- Нет взвешенных участников -->
-                <div x-show="eligibleRegsForBout().length === 0" class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 space-y-2">
-                  <div>В выбранной категории нет взвешенных участников (статус «Допущен»).</div>
-                  <button @click="openWeighIn(newBout.categoryId)" class="px-3.5 py-1.5 rounded-full bg-white border border-amber-300 font-semibold text-amber-900">
-                    Перейти к взвешиванию
-                  </button>
-                </div>
-
-                <!-- Выбор участников: Красный и Синий -->
-                <template x-if="eligibleRegsForBout().length > 0">
-                  <div class="space-y-3">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label class="block text-xs text-rose-600 font-semibold mb-1">Красный угол</label>
-                        <select x-model.number="newBout.redRegId"
-                                class="w-full bg-rose-50/50 border border-rose-200 rounded-full px-4 py-2.5 text-sm">
-                          <option :value="null">— выберите участника —</option>
-                          <template x-for="r in eligibleForCorner('red')" :key="r.id">
-                            <option :value="r.id" x-text="`${r.name} (${r.club}, ${r.weight} кг)`"></option>
-                          </template>
-                        </select>
-                      </div>
-                      <div>
-                        <label class="block text-xs text-blue-600 font-semibold mb-1">Синий угол</label>
-                        <select x-model.number="newBout.blueRegId"
-                                class="w-full bg-blue-50/50 border border-blue-200 rounded-full px-4 py-2.5 text-sm">
-                          <option :value="null">— выберите участника —</option>
-                          <template x-for="r in eligibleForCorner('blue')" :key="r.id">
-                            <option :value="r.id" x-text="`${r.name} (${r.club}, ${r.weight} кг)`"></option>
-                          </template>
-                        </select>
-                      </div>
-                    </div>
-
-                    <!-- Быстрый выбор карточками -->
-                    <div class="space-y-2">
-                      <div class="text-xs text-slate-500">Быстрое назначение (тап по кнопке):</div>
-                      <template x-for="r in eligibleRegsForBout()" :key="r.id">
-                        <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
-                          <div class="min-w-0">
-                            <div class="font-semibold text-slate-900 text-sm truncate" x-text="r.name"></div>
-                            <div class="text-slate-500 truncate" x-text="`${r.club} • ${r.weight} кг`"></div>
-                          </div>
-                          <div class="flex gap-1.5 shrink-0">
-                            <button type="button" @click="assignCorner('red', r.id)"
-                                    :class="newBout.redRegId === r.id ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-600 border-rose-200 hover:bg-rose-50'"
-                                    class="px-3 py-1.5 rounded-full border font-semibold transition">
-                              Красный
-                            </button>
-                            <button type="button" @click="assignCorner('blue', r.id)"
-                                    :class="newBout.blueRegId === r.id ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-blue-600 border-blue-200 hover:bg-blue-50'"
-                                    class="px-3 py-1.5 rounded-full border font-semibold transition">
-                              Синий
-                            </button>
-                          </div>
-                        </div>
-                      </template>
-                    </div>
-                  </div>
-                </template>
-
-                <div class="grid grid-cols-2 gap-3">
-                  <div>
-                    <label class="block text-xs text-slate-500 mb-1">Раунд</label>
-                    <select x-model="newBout.roundName" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm">
-                      <option value="1/4">1/4</option>
-                      <option value="1/2">1/2</option>
-                      <option value="Финал">Финал</option>
-                      <option value="Круг 1">Круг 1</option>
-                      <option value="Круг 2">Круг 2</option>
-                      <option value="Круг 3">Круг 3</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-xs text-slate-500 mb-1">Ковёр</label>
-                    <input x-model.number="newBout.matNumber" type="number" min="1" :max="current.mats"
-                           class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 tabular-nums" />
-                  </div>
-                </div>
                 <div>
-                  <label class="block text-xs text-slate-500 mb-1">Номер в очереди</label>
-                  <input x-model.number="newBout.queueOrder" type="number" min="1"
+                  <label class="block text-xs text-slate-500 mb-1">Ковёр</label>
+                  <input x-model.number="newBout.matNumber" type="number" min="1" :max="current.mats"
                          class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 tabular-nums" />
                 </div>
-
-                <!-- Ошибка валидации -->
-                <div x-show="boutError" class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700" x-text="boutError"></div>
-
-                <button @click="createBout()" class="w-full px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm">
-                  Создать схватку
-                </button>
               </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">Номер в очереди</label>
+                <input x-model.number="newBout.queueOrder" type="number" min="1"
+                       class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 tabular-nums" />
+              </div>
+
+              <div x-show="boutError" class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700" x-text="boutError"></div>
+
+              <button @click="createBout()" class="w-full px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm">Создать схватку</button>
             </div>
           </template>
         </main>
@@ -477,7 +678,7 @@
     <!-- 6. ПУЛЬТ СУДЬИ                                             -->
     <!-- ========================================================= -->
     <template x-if="screen === 'judge'">
-      <div class="flex flex-col h-full">
+      <div class="flex-1 min-h-0 flex flex-col">
         <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <button @click="closeJudge()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 shrink-0">←</button>
@@ -494,7 +695,7 @@
           </div>
         </header>
 
-        <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
+        <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
           <div class="card p-3 sm:p-4 space-y-2.5">
             <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4">
               <div class="flex items-start gap-2 min-w-0">
@@ -653,15 +854,15 @@
     </template>
 
     <!-- ========================================================= -->
-    <!-- 7. ВЗВЕШИВАНИЕ (исправлен предвыбор категории)            -->
+    <!-- 7. ВЗВЕШИВАНИЕ                                            -->
     <!-- ========================================================= -->
     <template x-if="screen === 'weigh_in'">
-      <div class="flex flex-col h-full">
+      <div class="flex-1 min-h-0 flex flex-col">
         <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between">
           <button @click="screen = 'tournament'; tournamentTab = 'categories'" class="text-xs text-slate-500 hover:text-slate-900">← К турниру</button>
           <span class="text-xs font-semibold text-slate-700">Взвешивание</span>
         </header>
-        <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
+        <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
           <div x-show="current.categories.length === 0" class="card p-4 text-center space-y-3 text-sm">
             <div class="text-slate-600">Сначала создайте категорию.</div>
             <button @click="openCreateCategory()" class="px-5 py-2.5 rounded-full bg-blue-600 text-white font-semibold text-xs">Создать категорию</button>
@@ -706,12 +907,12 @@
     <!-- 8. СОЗДАНИЕ ТУРНИРА                                        -->
     <!-- ========================================================= -->
     <template x-if="screen === 'create'">
-      <div class="flex flex-col h-full">
+      <div class="flex-1 min-h-0 flex flex-col">
         <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between">
           <button @click="screen = 'home'" class="text-xs text-slate-500 hover:text-slate-900">← Назад</button>
           <span class="text-xs font-semibold text-slate-700">Новый турнир</span>
         </header>
-        <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
+        <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
           <div class="card p-3.5 sm:p-4 space-y-3 text-sm">
             <div>
               <label class="block text-xs text-slate-500 mb-1">Название</label>
@@ -767,12 +968,12 @@
     <!-- 9. ВХОД                                                    -->
     <!-- ========================================================= -->
     <template x-if="screen === 'login'">
-      <div class="flex flex-col h-full">
+      <div class="flex-1 min-h-0 flex flex-col">
         <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between">
           <button @click="screen = 'home'" class="text-xs text-slate-500 hover:text-slate-900">← На главную</button>
           <span class="text-xs font-semibold text-slate-700">Вход</span>
         </header>
-        <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
+        <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
           <div class="card p-3.5 space-y-3 text-sm">
             <div class="grid grid-cols-2 gap-2 text-xs">
               <button @click="loginMode = 'participant'" :class="loginMode === 'participant' ? 'bg-blue-600 text-white font-semibold' : 'bg-slate-100 text-slate-600'" class="py-2.5 rounded-full">Участник / Тренер</button>
@@ -796,12 +997,12 @@
     <!-- 10. МОЙ ТРЕКЕР                                            -->
     <!-- ========================================================= -->
     <template x-if="screen === 'tracker'">
-      <div class="flex flex-col h-full">
+      <div class="flex-1 min-h-0 flex flex-col">
         <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between">
           <span class="text-sm font-bold text-slate-900">Мой трекер</span>
           <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">К ковру</span>
         </header>
-        <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
+        <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
           <div class="card p-3.5 space-y-3">
             <div class="text-xs text-slate-500">Иванов Артём • до 38 кг</div>
             <div class="text-lg font-bold text-slate-900">Ковёр №2</div>
@@ -814,26 +1015,28 @@
       </div>
     </template>
 
-    <!-- НИЖНЯЯ ПАНЕЛЬ -->
-    <nav class="shrink-0 bg-white/95 backdrop-blur border-t border-slate-200 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-5">
-      <button @click="screen = 'home'" class="flex flex-col items-center gap-1 text-[10px]" :class="['home','tournament','category','create_category','create_bout','weigh_in','create'].includes(screen) ? 'text-blue-600 font-semibold' : 'text-slate-500'">
-        <span class="w-8 h-8 rotate-45 rounded-lg border flex items-center justify-center" :class="['home','tournament','category','create_category','create_bout','weigh_in','create'].includes(screen) ? 'bg-blue-50 border-blue-300' : 'bg-slate-50 border-slate-200'"><span class="-rotate-45 text-xs">🏆</span></span>
+    <!-- ========================================================= -->
+    <!-- НИЖНЯЯ ПАНЕЛЬ (ВСЕГДА ВНИЗУ)                              -->
+    <!-- ========================================================= -->
+    <nav class="shrink-0 mt-auto bg-white/95 backdrop-blur border-t border-slate-200 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-5">
+      <button @click="screen = 'home'" class="flex flex-col items-center gap-1 text-[10px] py-0.5" :class="['home','tournament','category','create_category','create_bout','weigh_in','create'].includes(screen) ? 'text-blue-600 font-semibold' : 'text-slate-500'">
+        <span class="w-8 h-8 rotate-45 rounded-lg border flex items-center justify-center transition" :class="['home','tournament','category','create_category','create_bout','weigh_in','create'].includes(screen) ? 'bg-blue-50 border-blue-300' : 'bg-slate-50 border-slate-200'"><span class="-rotate-45 text-xs">🏆</span></span>
         Турниры
       </button>
-      <button @click="screen = 'judge'" class="flex flex-col items-center gap-1 text-[10px]" :class="screen === 'judge' ? 'text-rose-600 font-semibold' : 'text-slate-500'">
-        <span class="w-8 h-8 rotate-45 rounded-lg border flex items-center justify-center" :class="screen === 'judge' ? 'bg-rose-50 border-rose-300' : 'bg-slate-50 border-slate-200'"><span class="-rotate-45 text-xs">⏱</span></span>
+      <button @click="openJudge(current?.bouts?.[0] || null, 'bracket')" class="flex flex-col items-center gap-1 text-[10px] py-0.5" :class="screen === 'judge' ? 'text-rose-600 font-semibold' : 'text-slate-500'">
+        <span class="w-8 h-8 rotate-45 rounded-lg border flex items-center justify-center transition" :class="screen === 'judge' ? 'bg-rose-50 border-rose-300' : 'bg-slate-50 border-slate-200'"><span class="-rotate-45 text-xs">⏱</span></span>
         Судья
       </button>
-      <button @click="screen = 'tracker'" class="flex flex-col items-center gap-1 text-[10px]" :class="screen === 'tracker' ? 'text-emerald-600 font-semibold' : 'text-slate-500'">
-        <span class="w-8 h-8 rotate-45 rounded-lg border flex items-center justify-center" :class="screen === 'tracker' ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'"><span class="-rotate-45 text-xs">🏅</span></span>
+      <button @click="screen = 'tracker'" class="flex flex-col items-center gap-1 text-[10px] py-0.5" :class="screen === 'tracker' ? 'text-emerald-600 font-semibold' : 'text-slate-500'">
+        <span class="w-8 h-8 rotate-45 rounded-lg border flex items-center justify-center transition" :class="screen === 'tracker' ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'"><span class="-rotate-45 text-xs">🏅</span></span>
         Трекер
       </button>
-      <button @click="screen = 'bracket'" class="flex flex-col items-center gap-1 text-[10px]" :class="screen === 'bracket' ? 'text-blue-600 font-semibold' : 'text-slate-500'">
-        <span class="w-8 h-8 rotate-45 rounded-lg border flex items-center justify-center" :class="screen === 'bracket' ? 'bg-blue-50 border-blue-300' : 'bg-slate-50 border-slate-200'"><span class="-rotate-45 text-xs">🌿</span></span>
+      <button @click="screen = 'bracket'" class="flex flex-col items-center gap-1 text-[10px] py-0.5" :class="screen === 'bracket' ? 'text-blue-600 font-semibold' : 'text-slate-500'">
+        <span class="w-8 h-8 rotate-45 rounded-lg border flex items-center justify-center transition" :class="screen === 'bracket' ? 'bg-blue-50 border-blue-300' : 'bg-slate-50 border-slate-200'"><span class="-rotate-45 text-xs">🌿</span></span>
         Сетки
       </button>
-      <button @click="screen = 'login'" class="flex flex-col items-center gap-1 text-[10px]" :class="screen === 'login' ? 'text-slate-900 font-semibold' : 'text-slate-500'">
-        <span class="w-8 h-8 rotate-45 rounded-lg border flex items-center justify-center" :class="screen === 'login' ? 'bg-slate-100 border-slate-300' : 'bg-slate-50 border-slate-200'"><span class="-rotate-45 text-xs">👤</span></span>
+      <button @click="screen = 'login'" class="flex flex-col items-center gap-1 text-[10px] py-0.5" :class="screen === 'login' ? 'text-slate-900 font-semibold' : 'text-slate-500'">
+        <span class="w-8 h-8 rotate-45 rounded-lg border flex items-center justify-center transition" :class="screen === 'login' ? 'bg-slate-100 border-slate-300' : 'bg-slate-50 border-slate-200'"><span class="-rotate-45 text-xs">👤</span></span>
         Вход
       </button>
     </nav>
@@ -882,6 +1085,8 @@
         search: '',
         filterStatus: 'Все',
         tournamentTab: 'info',
+        bracketMode: 'olympic',
+        bracketCategoryId: 101,
         loginMode: 'participant',
 
         tournaments: [
@@ -911,6 +1116,7 @@
         current: null,
         currentCat: null,
         judgeBout: null,
+        judgeFrom: 'tournament',
 
         newT: { title: '', dateLabel: '22 ДЕКАБРЯ', organizer: '', location: '', mats: 1, coverUrl: '', patternSeed: 'new-tournament' },
         newCat: { gender: 'M', birthYearMin: 2014, birthYearMax: 2015, weightLimitKg: 38, systemType: 'olympic_repechage_finalists', assignedMat: 1 },
@@ -927,13 +1133,13 @@
 
         init() {
           this.current = this.tournaments[0];
+          this.bracketCategoryId = this.current.categories[0]?.id || null;
           this.newT.patternSeed = this.randomSeed();
           setInterval(() => { if (this.timerRunning && this.remainingSec > 0) this.remainingSec--; }, 1000);
         },
 
         randomSeed() { return Math.random().toString(36).slice(2, 10); },
 
-        // Статусы турнира
         statusLabel(s) { return { draft: 'Черновик', registration_open: 'Регистрация', weigh_in: 'Взвешивание', active: 'Идут схватки', finished: 'Завершён' }[s] || s; },
         statusClass(s) { return { draft: 'bg-slate-100 text-slate-600 border-slate-200', registration_open: 'bg-blue-50 text-blue-600 border-blue-200', weigh_in: 'bg-amber-50 text-amber-700 border-amber-200', active: 'bg-emerald-50 text-emerald-700 border-emerald-200', finished: 'bg-slate-100 text-slate-500 border-slate-200' }[s] || 'bg-slate-100 text-slate-600'; },
         transitions(s) {
@@ -952,7 +1158,6 @@
           if (ns === 'finished') t.categories.forEach(c => c.status = 'finished');
         },
 
-        // Категории
         categoryTitle(c) { if (!c) return ''; const g = c.gender === 'M' ? 'Юноши' : 'Девушки'; return `${g} ${c.birthYearMin}–${c.birthYearMax}, до ${c.weightLimitKg} кг`; },
         systemLabel(s) { return { round_robin: 'Круговая', olympic_repechage_finalists: 'Олимпийка (утешение от финалистов)', olympic_repechage_semifinalists: 'Олимпийка (утешение от полуфиналистов)', double_elimination: 'Выбывание после 2 поражений' }[s] || s; },
         catStatusLabel(s) { return { open: 'Приём заявок', weigh_in: 'Взвешивание', drawn: 'Жеребьёвка', active: 'Идут схватки', finished: 'Завершена' }[s] || s; },
@@ -964,13 +1169,13 @@
         createCategory() {
           const id = Date.now();
           this.current.categories.push({ ...this.newCat, id, status: 'open', isDrawn: false });
+          this.bracketCategoryId = id;
           this.screen = 'tournament'; this.tournamentTab = 'categories';
         },
         openCategory(cat) { this.currentCat = cat; this.screen = 'category'; },
         categoryRegs(catId) { return this.current.registrations.filter(r => Number(r.categoryId) === Number(catId)); },
         categoryBouts(catId) { return this.current.bouts.filter(b => Number(b.categoryId) === Number(catId)); },
 
-        // Регистрации
         regStatusLabel(s) { return { pending: 'Ожидает', registered: 'Заявлен', weighed_in: 'Допущен', disqualified: 'Снят', no_show: 'Неявка' }[s] || s; },
         regStatusClass(s) { return { pending: 'bg-slate-100 text-slate-600 border-slate-200', registered: 'bg-blue-50 text-blue-600 border-blue-200', weighed_in: 'bg-emerald-50 text-emerald-700 border-emerald-200', disqualified: 'bg-rose-50 text-rose-600 border-rose-200', no_show: 'bg-slate-100 text-slate-500 border-slate-200' }[s] || 'bg-slate-100 text-slate-600'; },
         openWeighIn(catId = null) {
@@ -997,10 +1202,70 @@
           this.newReg = { categoryId: this.newReg.categoryId, name: '', club: '', weight: null };
         },
 
-        // Схватки
         boutStatusLabel(s) { return { scheduled: 'Запланирована', warming_up: 'Разминка', on_deck: 'К вызову', active: 'На ковре', paused: 'Пауза', finished: 'Завершена', cancelled: 'Отменена' }[s] || s; },
         boutStatusClass(s) { return { scheduled: 'bg-slate-100 text-slate-600 border-slate-200', warming_up: 'bg-blue-50 text-blue-600 border-blue-200', on_deck: 'bg-amber-50 text-amber-700 border-amber-200', active: 'bg-emerald-50 text-emerald-700 border-emerald-200', paused: 'bg-amber-50 text-amber-700 border-amber-200', finished: 'bg-slate-100 text-slate-500 border-slate-200', cancelled: 'bg-rose-50 text-rose-600 border-rose-200' }[s] || 'bg-slate-100 text-slate-600'; },
         regName(id) { if (!this.current) return '—'; const r = this.current.registrations.find(x => Number(x.id) === Number(id)); return r ? r.name : '—'; },
+
+        // --- Логика экрана сетки ---
+        bracketCategory() {
+          if (!this.current || !this.current.categories.length) return null;
+          return this.current.categories.find(c => Number(c.id) === Number(this.bracketCategoryId)) || this.current.categories[0];
+        },
+        bracketBouts() {
+          const cat = this.bracketCategory();
+          if (!cat) return [];
+          return this.categoryBouts(cat.id);
+        },
+        olympicRoundBouts(roundKey) {
+          return this.bracketBouts().filter(b => b.roundName === roundKey);
+        },
+        bronzeText(slot) {
+          const cat = this.bracketCategory();
+          if (!cat) return 'Ожидает участников';
+          const regs = this.categoryRegs(cat.id).filter(r => r.status === 'weighed_in');
+          if (regs.length < 3) return 'Недостаточно участников для утешения';
+          return slot === 'Бронза А' ? `${regs[2]?.name || '—'} — ${regs[1]?.name || '—'}` : `${regs[3]?.name || regs[0]?.name || '—'} — ${regs[2]?.name || '—'}`;
+        },
+        roundRobinStandings() {
+          const cat = this.bracketCategory();
+          if (!cat) return [];
+          const regs = this.categoryRegs(cat.id).filter(r => r.status === 'weighed_in');
+          const bouts = this.categoryBouts(cat.id);
+
+          const rows = regs.map(r => ({
+            reg: r, fights: 0, wins: 0, cleanWins: 0, classPoints: 0, techDiff: 0, place: 1
+          }));
+
+          bouts.filter(b => b.status === 'finished').forEach(b => {
+            const redRow = rows.find(x => Number(x.reg.id) === Number(b.redRegId));
+            const blueRow = rows.find(x => Number(x.reg.id) === Number(b.blueRegId));
+            if (!redRow || !blueRow) return;
+
+            redRow.fights++; blueRow.fights++;
+            redRow.techDiff += (b.redScore - b.blueScore);
+            blueRow.techDiff += (b.blueScore - b.redScore);
+            redRow.classPoints += Number(b.classPtsRed || 0);
+            blueRow.classPoints += Number(b.classPtsBlue || 0);
+
+            if (Number(b.winnerRegId) === Number(b.redRegId)) {
+              redRow.wins++;
+              if (Number(b.classPtsRed) === 4) redRow.cleanWins++;
+            } else if (Number(b.winnerRegId) === Number(b.blueRegId)) {
+              blueRow.wins++;
+              if (Number(b.classPtsBlue) === 4) blueRow.cleanWins++;
+            }
+          });
+
+          rows.sort((a, b) => {
+            if (b.classPoints !== a.classPoints) return b.classPoints - a.classPoints;
+            if (b.wins !== a.wins) return b.wins - a.wins;
+            if (b.cleanWins !== a.cleanWins) return b.cleanWins - a.cleanWins;
+            return b.techDiff - a.techDiff;
+          });
+
+          rows.forEach((r, idx) => { r.place = idx + 1; });
+          return rows;
+        },
 
         openCreateBout(catId = null) {
           if (!this.current.categories.length) { this.openCreateCategory(); return; }
@@ -1039,12 +1304,8 @@
 
         eligibleForCorner(corner) {
           const all = this.eligibleRegsForBout();
-          if (corner === 'red' && this.newBout.blueRegId) {
-            return all.filter(r => Number(r.id) !== Number(this.newBout.blueRegId));
-          }
-          if (corner === 'blue' && this.newBout.redRegId) {
-            return all.filter(r => Number(r.id) !== Number(this.newBout.redRegId));
-          }
+          if (corner === 'red' && this.newBout.blueRegId) return all.filter(r => Number(r.id) !== Number(this.newBout.blueRegId));
+          if (corner === 'blue' && this.newBout.redRegId) return all.filter(r => Number(r.id) !== Number(this.newBout.redRegId));
           return all;
         },
 
@@ -1086,8 +1347,9 @@
 
         activeBouts() { return this.current.bouts.filter(b => b.status === 'active'); },
 
-        // Пульт
-        openJudge(b) {
+        openJudge(b, from = 'tournament') {
+          if (!b) return;
+          this.judgeFrom = from;
           this.judgeBout = b;
           this.remainingSec = b.remainingSec || 300;
           this.redScore = b.redScore; this.blueScore = b.blueScore;
@@ -1100,8 +1362,12 @@
         closeJudge() {
           this.syncBoutFromJudge();
           this.timerRunning = false;
-          this.screen = 'tournament';
-          this.tournamentTab = 'bouts';
+          if (this.judgeFrom === 'bracket') {
+            this.screen = 'bracket';
+          } else {
+            this.screen = 'tournament';
+            this.tournamentTab = 'bouts';
+          }
         },
         syncBoutFromJudge() {
           if (!this.judgeBout) return;
@@ -1138,6 +1404,7 @@
         },
         finishWin(corner, label) {
           this.timerRunning = false;
+          const d = Math.abs(this.redScore - this.blueScore);
           if (corner === 'red') { this.redScore = Math.max(this.redScore, this.blueScore + 12); this.redStats.p++; }
           else { this.blueScore = Math.max(this.blueScore, this.redScore + 12); this.blueStats.p++; }
           this.addLog(corner, `Победа (${label})`, 4);
@@ -1145,6 +1412,9 @@
             this.judgeBout.status = 'finished';
             this.judgeBout.winnerRegId = corner === 'red' ? this.judgeBout.redRegId : this.judgeBout.blueRegId;
             this.judgeBout.winMethod = label;
+            this.judgeBout.classPtsRed = corner === 'red' ? 4 : 0;
+            this.judgeBout.classPtsBlue = corner === 'blue' ? 4 : 0;
+            this.judgeBout.durationSec = Math.max(1, this.currentBoutSec());
             this.syncBoutFromJudge();
           }
         },
@@ -1185,9 +1455,13 @@
         get verdictFull() { const d = Math.abs(this.redScore - this.blueScore); const s = this.redScore >= this.blueScore ? 'Красного' : 'Синего'; if (d === 0) return 'Ничья по баллам — решение по активности'; if (d >= 12) return `Победа ${s} — Явное преимущество 12+ (4:0)`; if (d >= 8) return `Победа ${s} — Преимущество 8–11`; return `Победа ${s} — Разница ${d} баллов (1–7)`; },
         get classPts() { const d = Math.abs(this.redScore - this.blueScore); if (d === 0) return { red: 1.5, blue: 1.5 }; const w = d >= 12 ? 4 : d >= 8 ? 3.5 : 3; const l = d >= 12 ? 0 : d >= 8 ? (Math.min(this.redScore, this.blueScore) > 0 ? 0.5 : 0) : (Math.min(this.redScore, this.blueScore) > 0 ? 1 : 0); return this.redScore > this.blueScore ? { red: w, blue: l } : { red: l, blue: w }; },
 
-        // Турнир
         get filteredTournaments() { return this.tournaments.filter(t => { const q = this.search.toLowerCase().trim(); const mq = !q || t.title.toLowerCase().includes(q) || t.organizer.toLowerCase().includes(q) || t.location.toLowerCase().includes(q); const ms = this.filterStatus === 'Все' || this.statusLabel(t.status) === this.filterStatus; return mq && ms; }); },
-        openTournament(t) { this.current = t; this.tournamentTab = 'info'; this.screen = 'tournament'; },
+        openTournament(t) {
+          this.current = t;
+          this.bracketCategoryId = t.categories[0]?.id || null;
+          this.tournamentTab = 'info';
+          this.screen = 'tournament';
+        },
         getTournamentCover(t) { if (t && t.coverUrl && String(t.coverUrl).trim()) return String(t.coverUrl).trim(); return generatePatternDataUri(t && t.patternSeed ? t.patternSeed : ('t-' + (t ? t.id : '0'))); },
         get newCoverPreview() { if (this.newT.coverUrl && String(this.newT.coverUrl).trim()) return String(this.newT.coverUrl).trim(); return generatePatternDataUri(this.newT.patternSeed || 'new-preview'); },
         onCoverFile(e) { const f = e.target.files && e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = (ev) => { this.newT.coverUrl = String(ev.target.result || ''); e.target.value = ''; }; r.readAsDataURL(f); },
