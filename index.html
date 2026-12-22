@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Самбо ФИАС — Доменная модель и прототип</title>
+  <title>Самбо ФИАС — Исправленный прототип</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
   <style>
@@ -98,7 +98,6 @@
         </header>
 
         <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
-          <!-- Шапка с фоном -->
           <div class="card relative overflow-hidden p-4 sm:p-5 min-h-[140px] flex flex-col justify-end">
             <div class="absolute inset-0 bg-cover bg-center pointer-events-none"
                  :style="{ backgroundImage: 'url(' + JSON.stringify(getTournamentCover(current)) + ')' }"></div>
@@ -111,7 +110,7 @@
             </div>
           </div>
 
-          <!-- Управление статусом турнира -->
+          <!-- Статус турнира -->
           <div class="card p-3.5 sm:p-4 space-y-2.5">
             <div class="flex justify-between items-center">
               <span class="text-xs text-slate-500 font-medium">Статус турнира</span>
@@ -125,12 +124,8 @@
                         x-text="tr.label"></button>
               </template>
             </div>
-            <p class="text-[11px] text-slate-400">
-              Переходы выполняет главный секретарь. При переходе в «Идут схватки» категории активируются, а взвешенные участники допускаются к жеребьёвке.
-            </p>
           </div>
 
-          <!-- Вкладки -->
           <div class="grid grid-cols-4 gap-1.5 text-xs">
             <template x-for="tabItem in [['info','Обзор'], ['categories','Категории'], ['bouts','Схватки'], ['live','Live']]" :key="tabItem[0]">
               <button @click="tournamentTab = tabItem[0]"
@@ -139,7 +134,6 @@
             </template>
           </div>
 
-          <!-- Обзор -->
           <div x-show="tournamentTab === 'info'" class="card p-3.5 sm:p-4 space-y-3 text-sm">
             <div class="grid grid-cols-2 gap-2 text-xs">
               <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
@@ -161,7 +155,7 @@
           <div x-show="tournamentTab === 'categories'" class="space-y-2.5">
             <div class="flex justify-between items-center">
               <span class="text-xs text-slate-500" x-text="`Категорий: ${current.categories.length}`"></span>
-              <button @click="screen = 'create_category'" class="px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold">+ Создать категорию</button>
+              <button @click="openCreateCategory()" class="px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold">+ Создать категорию</button>
             </div>
             <template x-for="cat in current.categories" :key="cat.id">
               <div class="card p-3.5 space-y-2 cursor-pointer hover:border-blue-300 transition" @click="openCategory(cat)">
@@ -174,7 +168,7 @@
                         :class="catStatusClass(cat.status)" x-text="catStatusLabel(cat.status)"></span>
                 </div>
                 <div class="flex justify-between items-center text-xs text-slate-500 pt-2 border-t border-slate-100">
-                  <span x-text="`Участников: ${categoryRegs(cat.id).length}`"></span>
+                  <span x-text="`Взвешено: ${categoryRegs(cat.id).filter(r => r.status === 'weighed_in').length} / ${categoryRegs(cat.id).length}`"></span>
                   <span x-text="`Схваток: ${categoryBouts(cat.id).length}`"></span>
                 </div>
               </div>
@@ -185,7 +179,11 @@
           <div x-show="tournamentTab === 'bouts'" class="space-y-2.5">
             <div class="flex justify-between items-center">
               <span class="text-xs text-slate-500" x-text="`Схваток: ${current.bouts.length}`"></span>
-              <button @click="screen = 'create_bout'" class="px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold">+ Создать схватку</button>
+              <button @click="openCreateBout()" class="px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold">+ Создать схватку</button>
+            </div>
+            <div x-show="current.categories.length === 0" class="card p-4 text-xs text-slate-500 text-center space-y-2">
+              <div>Сначала создайте категорию и взвесьте участников.</div>
+              <button @click="tournamentTab = 'categories'" class="px-4 py-2 rounded-full bg-blue-600 text-white font-semibold">К категориям</button>
             </div>
             <template x-for="b in current.bouts" :key="b.id">
               <div class="card p-3.5 space-y-2 cursor-pointer hover:border-blue-300 transition" @click="openJudge(b)">
@@ -293,7 +291,7 @@
       <div class="flex flex-col h-full">
         <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between">
           <button @click="screen = 'tournament'; tournamentTab = 'categories'" class="text-xs text-slate-500 hover:text-slate-900">← К категориям</button>
-          <span class="text-xs font-semibold text-slate-700" x-text="categoryTitle(currentCat)"></span>
+          <span class="text-xs font-semibold text-slate-700 truncate max-w-[60%]" x-text="categoryTitle(currentCat)"></span>
         </header>
         <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
           <div class="card p-3.5 space-y-2 text-xs">
@@ -305,10 +303,10 @@
           </div>
 
           <div class="flex justify-between items-center">
-            <span class="text-xs text-slate-500" x-text="`Участников: ${categoryRegs(currentCat.id).length}`"></span>
+            <span class="text-xs text-slate-500" x-text="`Взвешено: ${categoryRegs(currentCat.id).filter(r => r.status === 'weighed_in').length} из ${categoryRegs(currentCat.id).length}`"></span>
             <div class="flex gap-2">
-              <button @click="screen = 'weigh_in'" class="px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold">+ Взвесить</button>
-              <button @click="screen = 'create_bout'" class="px-3.5 py-1.5 rounded-full bg-blue-600 text-white text-xs font-semibold">+ Схватка</button>
+              <button @click="openWeighIn(currentCat.id)" class="px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold">+ Взвесить</button>
+              <button @click="openCreateBout(currentCat.id)" class="px-3.5 py-1.5 rounded-full bg-blue-600 text-white text-xs font-semibold">+ Схватка</button>
             </div>
           </div>
 
@@ -336,9 +334,9 @@
                   <span x-text="boutStatusLabel(b.status)"></span>
                 </div>
                 <div class="flex justify-between text-sm">
-                  <span class="font-semibold text-slate-900" x-text="regName(b.redRegId)"></span>
+                  <span class="font-semibold text-slate-900 truncate" x-text="regName(b.redRegId)"></span>
                   <span class="tabular-nums font-bold" x-text="`${b.redScore} : ${b.blueScore}`"></span>
-                  <span class="font-semibold text-slate-900" x-text="regName(b.blueRegId)"></span>
+                  <span class="font-semibold text-slate-900 truncate" x-text="regName(b.blueRegId)"></span>
                 </div>
               </div>
             </template>
@@ -348,7 +346,7 @@
     </template>
 
     <!-- ========================================================= -->
-    <!-- 5. СОЗДАНИЕ СХВАТКИ (ВЫБОР УЧАСТНИКОВ)                     -->
+    <!-- 5. СОЗДАНИЕ СХВАТКИ (ИСПРАВЛЕНО)                           -->
     <!-- ========================================================= -->
     <template x-if="screen === 'create_bout'">
       <div class="flex flex-col h-full">
@@ -357,70 +355,134 @@
           <span class="text-xs font-semibold text-slate-700">Новая схватка</span>
         </header>
         <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
-          <div class="card p-3.5 sm:p-4 space-y-3 text-sm">
-            <div>
-              <label class="block text-xs text-slate-500 mb-1">Категория</label>
-              <select x-model.number="newBout.categoryId" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm">
-                <template x-for="cat in current.categories" :key="cat.id">
-                  <option :value="cat.id" x-text="categoryTitle(cat)"></option>
-                </template>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-500 mb-1">Красный угол</label>
-              <select x-model.number="newBout.redRegId" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm">
-                <option :value="null">— выберите участника —</option>
-                <template x-for="r in eligibleRegsForBout()" :key="r.id">
-                  <option :value="r.id" x-text="`${r.name} (${r.club})`"></option>
-                </template>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-500 mb-1">Синий угол</label>
-              <select x-model.number="newBout.blueRegId" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm">
-                <option :value="null">— выберите участника —</option>
-                <template x-for="r in eligibleRegsForBout()" :key="r.id">
-                  <option :value="r.id" x-text="`${r.name} (${r.club})`"></option>
-                </template>
-              </select>
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-slate-500 mb-1">Раунд</label>
-                <select x-model="newBout.roundName" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm">
-                  <option value="1/4">1/4</option>
-                  <option value="1/2">1/2</option>
-                  <option value="Финал">Финал</option>
-                  <option value="Круг 1">Круг 1</option>
-                  <option value="Круг 2">Круг 2</option>
-                  <option value="Круг 3">Круг 3</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs text-slate-500 mb-1">Ковёр</label>
-                <input x-model.number="newBout.matNumber" type="number" min="1" :max="current.mats" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 tabular-nums" />
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-500 mb-1">Номер в очереди</label>
-              <input x-model.number="newBout.queueOrder" type="number" min="1" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 tabular-nums" />
-            </div>
-            <button @click="createBout()" class="w-full px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm">Создать схватку</button>
+
+          <!-- Если нет категорий -->
+          <div x-show="current.categories.length === 0" class="card p-4 text-center space-y-3 text-sm">
+            <div class="text-slate-600">В турнире ещё нет категорий.</div>
+            <button @click="openCreateCategory()" class="px-5 py-2.5 rounded-full bg-blue-600 text-white font-semibold text-xs">Создать категорию</button>
           </div>
+
+          <template x-if="current.categories.length > 0">
+            <div class="space-y-3">
+              <div class="card p-3.5 sm:p-4 space-y-3 text-sm">
+                <div>
+                  <label class="block text-xs text-slate-500 mb-1">Категория</label>
+                  <select x-model.number="newBout.categoryId" @change="onBoutCategoryChange()"
+                          class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm">
+                    <template x-for="cat in current.categories" :key="cat.id">
+                      <option :value="cat.id" x-text="`${categoryTitle(cat)} (взвешено: ${categoryRegs(cat.id).filter(r => r.status === 'weighed_in').length})`"></option>
+                    </template>
+                  </select>
+                </div>
+
+                <!-- Нет взвешенных участников -->
+                <div x-show="eligibleRegsForBout().length === 0" class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 space-y-2">
+                  <div>В выбранной категории нет взвешенных участников (статус «Допущен»).</div>
+                  <button @click="openWeighIn(newBout.categoryId)" class="px-3.5 py-1.5 rounded-full bg-white border border-amber-300 font-semibold text-amber-900">
+                    Перейти к взвешиванию
+                  </button>
+                </div>
+
+                <!-- Выбор участников: Красный и Синий -->
+                <template x-if="eligibleRegsForBout().length > 0">
+                  <div class="space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label class="block text-xs text-rose-600 font-semibold mb-1">Красный угол</label>
+                        <select x-model.number="newBout.redRegId"
+                                class="w-full bg-rose-50/50 border border-rose-200 rounded-full px-4 py-2.5 text-sm">
+                          <option :value="null">— выберите участника —</option>
+                          <template x-for="r in eligibleForCorner('red')" :key="r.id">
+                            <option :value="r.id" x-text="`${r.name} (${r.club}, ${r.weight} кг)`"></option>
+                          </template>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-xs text-blue-600 font-semibold mb-1">Синий угол</label>
+                        <select x-model.number="newBout.blueRegId"
+                                class="w-full bg-blue-50/50 border border-blue-200 rounded-full px-4 py-2.5 text-sm">
+                          <option :value="null">— выберите участника —</option>
+                          <template x-for="r in eligibleForCorner('blue')" :key="r.id">
+                            <option :value="r.id" x-text="`${r.name} (${r.club}, ${r.weight} кг)`"></option>
+                          </template>
+                        </select>
+                      </div>
+                    </div>
+
+                    <!-- Быстрый выбор карточками -->
+                    <div class="space-y-2">
+                      <div class="text-xs text-slate-500">Быстрое назначение (тап по кнопке):</div>
+                      <template x-for="r in eligibleRegsForBout()" :key="r.id">
+                        <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                          <div class="min-w-0">
+                            <div class="font-semibold text-slate-900 text-sm truncate" x-text="r.name"></div>
+                            <div class="text-slate-500 truncate" x-text="`${r.club} • ${r.weight} кг`"></div>
+                          </div>
+                          <div class="flex gap-1.5 shrink-0">
+                            <button type="button" @click="assignCorner('red', r.id)"
+                                    :class="newBout.redRegId === r.id ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-600 border-rose-200 hover:bg-rose-50'"
+                                    class="px-3 py-1.5 rounded-full border font-semibold transition">
+                              Красный
+                            </button>
+                            <button type="button" @click="assignCorner('blue', r.id)"
+                                    :class="newBout.blueRegId === r.id ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-blue-600 border-blue-200 hover:bg-blue-50'"
+                                    class="px-3 py-1.5 rounded-full border font-semibold transition">
+                              Синий
+                            </button>
+                          </div>
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs text-slate-500 mb-1">Раунд</label>
+                    <select x-model="newBout.roundName" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm">
+                      <option value="1/4">1/4</option>
+                      <option value="1/2">1/2</option>
+                      <option value="Финал">Финал</option>
+                      <option value="Круг 1">Круг 1</option>
+                      <option value="Круг 2">Круг 2</option>
+                      <option value="Круг 3">Круг 3</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs text-slate-500 mb-1">Ковёр</label>
+                    <input x-model.number="newBout.matNumber" type="number" min="1" :max="current.mats"
+                           class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 tabular-nums" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-500 mb-1">Номер в очереди</label>
+                  <input x-model.number="newBout.queueOrder" type="number" min="1"
+                         class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 tabular-nums" />
+                </div>
+
+                <!-- Ошибка валидации -->
+                <div x-show="boutError" class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700" x-text="boutError"></div>
+
+                <button @click="createBout()" class="w-full px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm">
+                  Создать схватку
+                </button>
+              </div>
+            </div>
+          </template>
         </main>
       </div>
     </template>
 
     <!-- ========================================================= -->
-    <!-- 6. ПУЛЬТ СУДЬИ (РАБОТАЕТ ПО ВЫБРАННОЙ СХВАТКЕ)            -->
+    <!-- 6. ПУЛЬТ СУДЬИ                                             -->
     <!-- ========================================================= -->
     <template x-if="screen === 'judge'">
       <div class="flex flex-col h-full">
         <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
-            <button @click="screen = 'tournament'; tournamentTab = 'bouts'" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 shrink-0">←</button>
+            <button @click="closeJudge()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 shrink-0">←</button>
             <span class="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-800 shrink-0">ФИАС</span>
-            <span class="text-xs text-slate-500 truncate hidden sm:inline" x-text="judgeBout ? `${judgeBout.roundName} • №${judgeBout.queueOrder}` : ''"></span>
+            <span class="text-xs text-slate-500 truncate hidden sm:inline" x-text="judgeBout ? `${judgeBout.roundName} • №${judgeBout.queueOrder}` : 'Схватка'"></span>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <select x-model="durationSelect" class="px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-800">
@@ -442,6 +504,7 @@
                     <span class="text-[11px] font-semibold text-rose-500">Красный</span>
                     <span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-medium" x-text="`КО: ${redKO}`"></span>
                   </div>
+                  <div class="text-xs font-medium text-slate-600 truncate" x-text="judgeBout ? regName(judgeBout.redRegId) : ''"></div>
                   <div class="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums leading-none" x-text="redScore"></div>
                   <div class="text-[10px] text-slate-500 flex flex-wrap gap-x-1.5 leading-tight">
                     <span x-text="`П:${redStats.p}`"></span>
@@ -465,6 +528,7 @@
                     <span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-medium" x-text="`КО: ${blueKO}`"></span>
                     <span class="text-[11px] font-semibold text-blue-600">Синий</span>
                   </div>
+                  <div class="text-xs font-medium text-slate-600 truncate" x-text="judgeBout ? regName(judgeBout.blueRegId) : ''"></div>
                   <div class="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums leading-none" x-text="blueScore"></div>
                   <div class="text-[10px] text-slate-500 flex justify-end flex-wrap gap-x-1.5 leading-tight">
                     <span x-text="`Уд:${blueStats.h}`"></span>
@@ -589,7 +653,7 @@
     </template>
 
     <!-- ========================================================= -->
-    <!-- 7. ВЗВЕШИВАНИЕ                                            -->
+    <!-- 7. ВЗВЕШИВАНИЕ (исправлен предвыбор категории)            -->
     <!-- ========================================================= -->
     <template x-if="screen === 'weigh_in'">
       <div class="flex flex-col h-full">
@@ -598,35 +662,42 @@
           <span class="text-xs font-semibold text-slate-700">Взвешивание</span>
         </header>
         <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
-          <div class="card p-3.5 space-y-3 text-sm">
-            <div>
-              <label class="block text-xs text-slate-500 mb-1">Категория</label>
-              <select x-model.number="newReg.categoryId" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm">
-                <template x-for="cat in current.categories" :key="cat.id">
-                  <option :value="cat.id" x-text="categoryTitle(cat)"></option>
-                </template>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-500 mb-1">ФИО спортсмена</label>
-              <input x-model="newReg.name" type="text" placeholder="Иванов Артём" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5" />
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-slate-500 mb-1">Клуб</label>
-                <input x-model="newReg.club" type="text" placeholder="СК Самбо-70" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-500 mb-1">Вес (кг)</label>
-                <input x-model.number="newReg.weight" type="number" step="0.05" placeholder="37.85" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 tabular-nums" />
-              </div>
-            </div>
-            <div class="text-xs p-3 rounded-2xl border"
-                 :class="weightCheck().ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'">
-              <span x-text="weightCheck().message"></span>
-            </div>
-            <button @click="addRegistration()" class="w-full px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm">Подтвердить взвешивание</button>
+          <div x-show="current.categories.length === 0" class="card p-4 text-center space-y-3 text-sm">
+            <div class="text-slate-600">Сначала создайте категорию.</div>
+            <button @click="openCreateCategory()" class="px-5 py-2.5 rounded-full bg-blue-600 text-white font-semibold text-xs">Создать категорию</button>
           </div>
+
+          <template x-if="current.categories.length > 0">
+            <div class="card p-3.5 space-y-3 text-sm">
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">Категория</label>
+                <select x-model.number="newReg.categoryId" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm">
+                  <template x-for="cat in current.categories" :key="cat.id">
+                    <option :value="cat.id" x-text="categoryTitle(cat)"></option>
+                  </template>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">ФИО спортсмена</label>
+                <input x-model="newReg.name" type="text" placeholder="Иванов Артём" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-500 mb-1">Клуб</label>
+                  <input x-model="newReg.club" type="text" placeholder="СК Самбо-70" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-500 mb-1">Вес (кг)</label>
+                  <input x-model.number="newReg.weight" type="number" step="0.05" placeholder="37.85" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 tabular-nums" />
+                </div>
+              </div>
+              <div class="text-xs p-3 rounded-2xl border"
+                   :class="weightCheck().ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'">
+                <span x-text="weightCheck().message"></span>
+              </div>
+              <button @click="addRegistration()" class="w-full px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm">Подтвердить взвешивание</button>
+            </div>
+          </template>
         </main>
       </div>
     </template>
@@ -769,7 +840,6 @@
   </div>
 
   <script>
-    // SVG pattern generator (без подписи на тайле)
     const patternCache = new Map();
     function hashStr(str) { let h = 2166136261 >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
     function mulberry32(seed) { let a = seed >>> 0; return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -846,6 +916,7 @@
         newCat: { gender: 'M', birthYearMin: 2014, birthYearMax: 2015, weightLimitKg: 38, systemType: 'olympic_repechage_finalists', assignedMat: 1 },
         newReg: { categoryId: null, name: '', club: '', weight: null },
         newBout: { categoryId: null, redRegId: null, blueRegId: null, roundName: '1/4', matNumber: 1, queueOrder: 1 },
+        boutError: '',
 
         durationSelect: '300',
         remainingSec: 232, timerRunning: false,
@@ -882,24 +953,34 @@
         },
 
         // Категории
-        categoryTitle(c) { const g = c.gender === 'M' ? 'Юноши' : 'Девушки'; return `${g} ${c.birthYearMin}–${c.birthYearMax}, до ${c.weightLimitKg} кг`; },
+        categoryTitle(c) { if (!c) return ''; const g = c.gender === 'M' ? 'Юноши' : 'Девушки'; return `${g} ${c.birthYearMin}–${c.birthYearMax}, до ${c.weightLimitKg} кг`; },
         systemLabel(s) { return { round_robin: 'Круговая', olympic_repechage_finalists: 'Олимпийка (утешение от финалистов)', olympic_repechage_semifinalists: 'Олимпийка (утешение от полуфиналистов)', double_elimination: 'Выбывание после 2 поражений' }[s] || s; },
         catStatusLabel(s) { return { open: 'Приём заявок', weigh_in: 'Взвешивание', drawn: 'Жеребьёвка', active: 'Идут схватки', finished: 'Завершена' }[s] || s; },
         catStatusClass(s) { return { open: 'bg-blue-50 text-blue-600 border-blue-200', weigh_in: 'bg-amber-50 text-amber-700 border-amber-200', drawn: 'bg-slate-100 text-slate-600 border-slate-200', active: 'bg-emerald-50 text-emerald-700 border-emerald-200', finished: 'bg-slate-100 text-slate-500 border-slate-200' }[s] || 'bg-slate-100 text-slate-600'; },
+        openCreateCategory() {
+          this.newCat = { gender: 'M', birthYearMin: 2014, birthYearMax: 2015, weightLimitKg: 38, systemType: 'olympic_repechage_finalists', assignedMat: 1 };
+          this.screen = 'create_category';
+        },
         createCategory() {
           const id = Date.now();
           this.current.categories.push({ ...this.newCat, id, status: 'open', isDrawn: false });
           this.screen = 'tournament'; this.tournamentTab = 'categories';
         },
         openCategory(cat) { this.currentCat = cat; this.screen = 'category'; },
-        categoryRegs(catId) { return this.current.registrations.filter(r => r.categoryId === catId); },
-        categoryBouts(catId) { return this.current.bouts.filter(b => b.categoryId === catId); },
+        categoryRegs(catId) { return this.current.registrations.filter(r => Number(r.categoryId) === Number(catId)); },
+        categoryBouts(catId) { return this.current.bouts.filter(b => Number(b.categoryId) === Number(catId)); },
 
         // Регистрации
         regStatusLabel(s) { return { pending: 'Ожидает', registered: 'Заявлен', weighed_in: 'Допущен', disqualified: 'Снят', no_show: 'Неявка' }[s] || s; },
         regStatusClass(s) { return { pending: 'bg-slate-100 text-slate-600 border-slate-200', registered: 'bg-blue-50 text-blue-600 border-blue-200', weighed_in: 'bg-emerald-50 text-emerald-700 border-emerald-200', disqualified: 'bg-rose-50 text-rose-600 border-rose-200', no_show: 'bg-slate-100 text-slate-500 border-slate-200' }[s] || 'bg-slate-100 text-slate-600'; },
+        openWeighIn(catId = null) {
+          if (!this.current.categories.length) { this.openCreateCategory(); return; }
+          const cat = this.current.categories.find(c => Number(c.id) === Number(catId)) || this.current.categories[0];
+          this.newReg = { categoryId: cat.id, name: '', club: '', weight: null };
+          this.screen = 'weigh_in';
+        },
         weightCheck() {
-          const cat = this.current.categories.find(c => c.id === this.newReg.categoryId);
+          const cat = this.current.categories.find(c => Number(c.id) === Number(this.newReg.categoryId));
           if (!cat) return { ok: false, message: 'Выберите категорию' };
           if (!this.newReg.weight) return { ok: false, message: 'Введите вес' };
           if (this.newReg.weight <= cat.weightLimitKg) return { ok: true, message: `Вес в норме: ${this.newReg.weight} кг → допуск разрешён` };
@@ -910,7 +991,7 @@
           const check = this.weightCheck();
           const id = Date.now();
           this.current.registrations.push({
-            id, categoryId: this.newReg.categoryId, name: this.newReg.name, club: this.newReg.club || 'Клуб',
+            id, categoryId: Number(this.newReg.categoryId), name: this.newReg.name, club: this.newReg.club || 'Клуб',
             weight: Number(this.newReg.weight || 0), status: check.ok ? 'weighed_in' : 'disqualified', drawNumber: this.current.registrations.length + 1
           });
           this.newReg = { categoryId: this.newReg.categoryId, name: '', club: '', weight: null };
@@ -919,20 +1000,90 @@
         // Схватки
         boutStatusLabel(s) { return { scheduled: 'Запланирована', warming_up: 'Разминка', on_deck: 'К вызову', active: 'На ковре', paused: 'Пауза', finished: 'Завершена', cancelled: 'Отменена' }[s] || s; },
         boutStatusClass(s) { return { scheduled: 'bg-slate-100 text-slate-600 border-slate-200', warming_up: 'bg-blue-50 text-blue-600 border-blue-200', on_deck: 'bg-amber-50 text-amber-700 border-amber-200', active: 'bg-emerald-50 text-emerald-700 border-emerald-200', paused: 'bg-amber-50 text-amber-700 border-amber-200', finished: 'bg-slate-100 text-slate-500 border-slate-200', cancelled: 'bg-rose-50 text-rose-600 border-rose-200' }[s] || 'bg-slate-100 text-slate-600'; },
-        regName(id) { const r = this.current.registrations.find(x => x.id === id); return r ? r.name : '—'; },
-        eligibleRegsForBout() { return this.current.registrations.filter(r => r.categoryId === this.newBout.categoryId && r.status === 'weighed_in'); },
+        regName(id) { if (!this.current) return '—'; const r = this.current.registrations.find(x => Number(x.id) === Number(id)); return r ? r.name : '—'; },
+
+        openCreateBout(catId = null) {
+          if (!this.current.categories.length) { this.openCreateCategory(); return; }
+          const cat = this.current.categories.find(c => Number(c.id) === Number(catId)) || this.current.categories[0];
+          const maxQueue = this.current.bouts.reduce((m, b) => Math.max(m, Number(b.queueOrder) || 0), 0);
+          this.newBout = {
+            categoryId: Number(cat.id),
+            redRegId: null,
+            blueRegId: null,
+            roundName: cat.systemType === 'round_robin' ? 'Круг 1' : '1/4',
+            matNumber: Number(cat.assignedMat) || 1,
+            queueOrder: maxQueue + 1
+          };
+          this.boutError = '';
+          this.screen = 'create_bout';
+        },
+
+        onBoutCategoryChange() {
+          this.newBout.categoryId = Number(this.newBout.categoryId);
+          const valid = this.eligibleRegsForBout().map(r => Number(r.id));
+          if (!valid.includes(Number(this.newBout.redRegId))) this.newBout.redRegId = null;
+          if (!valid.includes(Number(this.newBout.blueRegId))) this.newBout.blueRegId = null;
+          const cat = this.current.categories.find(c => Number(c.id) === Number(this.newBout.categoryId));
+          if (cat) {
+            this.newBout.matNumber = Number(cat.assignedMat) || 1;
+            if (cat.systemType === 'round_robin' && !this.newBout.roundName.startsWith('Круг')) this.newBout.roundName = 'Круг 1';
+          }
+          this.boutError = '';
+        },
+
+        eligibleRegsForBout() {
+          if (!this.current || !this.newBout.categoryId) return [];
+          const cid = Number(this.newBout.categoryId);
+          return this.current.registrations.filter(r => Number(r.categoryId) === cid && r.status === 'weighed_in');
+        },
+
+        eligibleForCorner(corner) {
+          const all = this.eligibleRegsForBout();
+          if (corner === 'red' && this.newBout.blueRegId) {
+            return all.filter(r => Number(r.id) !== Number(this.newBout.blueRegId));
+          }
+          if (corner === 'blue' && this.newBout.redRegId) {
+            return all.filter(r => Number(r.id) !== Number(this.newBout.redRegId));
+          }
+          return all;
+        },
+
+        assignCorner(corner, regId) {
+          const id = Number(regId);
+          if (corner === 'red') {
+            if (Number(this.newBout.blueRegId) === id) this.newBout.blueRegId = null;
+            this.newBout.redRegId = id;
+          } else {
+            if (Number(this.newBout.redRegId) === id) this.newBout.redRegId = null;
+            this.newBout.blueRegId = id;
+          }
+          this.boutError = '';
+        },
+
         createBout() {
-          if (!this.newBout.categoryId || !this.newBout.redRegId || !this.newBout.blueRegId) return;
+          this.boutError = '';
+          if (!this.newBout.categoryId) { this.boutError = 'Выберите категорию'; return; }
+          if (!this.newBout.redRegId || !this.newBout.blueRegId) { this.boutError = 'Выберите участников в оба угла'; return; }
+          if (Number(this.newBout.redRegId) === Number(this.newBout.blueRegId)) { this.boutError = 'В красный и синий угол должны быть назначены разные участники'; return; }
+
           const id = Date.now();
           this.current.bouts.push({
-            id, categoryId: this.newBout.categoryId, matNumber: this.newBout.matNumber || 1, queueOrder: this.newBout.queueOrder || (this.current.bouts.length + 1),
-            roundName: this.newBout.roundName, redRegId: this.newBout.redRegId, blueRegId: this.newBout.blueRegId, status: 'scheduled',
-            redScore: 0, blueScore: 0, redKO: 0, blueKO: 0, redStats: { p: 0, o: 0, a: 0, h: 0 }, blueStats: { p: 0, o: 0, a: 0, h: 0 },
-            winnerRegId: null, winMethod: null, classPtsRed: 0, classPtsBlue: 0, durationSec: 0, remainingSec: 300, log: []
+            id,
+            categoryId: Number(this.newBout.categoryId),
+            matNumber: Number(this.newBout.matNumber) || 1,
+            queueOrder: Number(this.newBout.queueOrder) || (this.current.bouts.length + 1),
+            roundName: this.newBout.roundName,
+            redRegId: Number(this.newBout.redRegId),
+            blueRegId: Number(this.newBout.blueRegId),
+            status: 'scheduled',
+            redScore: 0, blueScore: 0, redKO: 0, blueKO: 0,
+            redStats: { p: 0, o: 0, a: 0, h: 0 }, blueStats: { p: 0, o: 0, a: 0, h: 0 },
+            winnerRegId: null, winMethod: null, classPtsRed: 0, classPtsBlue: 0,
+            durationSec: 0, remainingSec: 300, log: []
           });
-          this.newBout = { categoryId: this.newBout.categoryId, redRegId: null, blueRegId: null, roundName: '1/4', matNumber: 1, queueOrder: this.current.bouts.length + 1 };
           this.screen = 'tournament'; this.tournamentTab = 'bouts';
         },
+
         activeBouts() { return this.current.bouts.filter(b => b.status === 'active'); },
 
         // Пульт
@@ -945,6 +1096,12 @@
           this.log = [...(b.log || [])];
           this.timerRunning = false;
           this.screen = 'judge';
+        },
+        closeJudge() {
+          this.syncBoutFromJudge();
+          this.timerRunning = false;
+          this.screen = 'tournament';
+          this.tournamentTab = 'bouts';
         },
         syncBoutFromJudge() {
           if (!this.judgeBout) return;
@@ -1024,7 +1181,6 @@
           this.syncBoutFromJudge();
         },
 
-        // Вердикт
         get verdictTitle() { const d = Math.abs(this.redScore - this.blueScore); const s = this.redScore >= this.blueScore ? 'Красного' : 'Синего'; return d === 0 ? 'Равенство' : `Победа ${s} по баллам`; },
         get verdictFull() { const d = Math.abs(this.redScore - this.blueScore); const s = this.redScore >= this.blueScore ? 'Красного' : 'Синего'; if (d === 0) return 'Ничья по баллам — решение по активности'; if (d >= 12) return `Победа ${s} — Явное преимущество 12+ (4:0)`; if (d >= 8) return `Победа ${s} — Преимущество 8–11`; return `Победа ${s} — Разница ${d} баллов (1–7)`; },
         get classPts() { const d = Math.abs(this.redScore - this.blueScore); if (d === 0) return { red: 1.5, blue: 1.5 }; const w = d >= 12 ? 4 : d >= 8 ? 3.5 : 3; const l = d >= 12 ? 0 : d >= 8 ? (Math.min(this.redScore, this.blueScore) > 0 ? 0.5 : 0) : (Math.min(this.redScore, this.blueScore) > 0 ? 1 : 0); return this.redScore > this.blueScore ? { red: w, blue: l } : { red: l, blue: w }; },
