@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Самбо | Турниры</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border-hairline: #e2e8f0;
+      --corner-red: #e11d48;
+      --corner-blue: #2563eb;
+      --state-active: #059669;
+      --state-warning: #d97706;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+    }
+    [x-cloak] { display: none !important; }
+    html, body {
+      height: 100%;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      border-radius: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+  </style>
+</head>
+<body class="md:bg-slate-200/70 md:p-6 md:flex md:items-center md:justify-center" x-data="samboApp()" x-cloak>
+
+  <!-- АДАПТИВНЫЙ КАРКАС -->
+  <div class="w-full h-dvh md:h-[92dvh] md:max-h-[920px] md:max-w-3xl lg:max-w-4xl bg-[#F8FAFC] md:border md:border-slate-200 md:rounded-3xl md:shadow-xl overflow-hidden flex flex-col">
+
+    <!-- ========================================================= -->
+    <!-- ЭКРАН: ПУЛЬТ СУДЬИ                                        -->
+    <!-- ========================================================= -->
+    <template x-if="screen === 'judge'">
+      <div class="flex flex-col h-full">
+        <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <button @click="screen = 'tournament'" class="md:hidden w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 shrink-0" title="Назад">←</button>
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] sm:text-xs font-bold text-slate-800 shrink-0">ФИАС</span>
+            <span class="text-xs sm:text-sm text-slate-500 font-medium truncate hidden xs:inline" x-text="verdictTitle"></span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <select x-model="durationSelect" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-800 focus:outline-none">
+              <option value="300">Взрослые (5 мин)</option>
+              <option value="240">Юноши (4 мин)</option>
+              <option value="180">Дети (3 мин)</option>
+            </select>
+            <button @click="resetJudge()" class="px-3 py-1.5 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-700 transition">
+              Сброс
+            </button>
+          </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3 sm:space-y-4">
+          <!-- Табло схватки -->
+          <div class="card p-3 sm:p-4 space-y-2.5">
+            <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4">
+              <div class="flex items-start gap-2 min-w-0">
+                <span class="w-1 h-16 sm:h-20 rounded-full bg-rose-500 mt-0.5 shrink-0"></span>
+                <div class="min-w-0 space-y-0.5">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[11px] sm:text-xs font-semibold text-rose-500">Красный</span>
+                    <span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] sm:text-[11px] font-medium" x-text="`КО: ${redKO}`"></span>
+                  </div>
+                  <div class="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums leading-none" x-text="redScore"></div>
+                  <div class="text-[10px] sm:text-[11px] text-slate-500 flex flex-wrap gap-x-1.5 leading-tight">
+                    <span x-text="`П:${redStats.p}`"></span>
+                    <span x-text="`О:${redStats.o}`"></span>
+                    <span x-text="`А:${redStats.a}`"></span>
+                    <span x-text="`Уд:${redStats.h}`"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="text-center space-y-1">
+                <div class="text-[10px] sm:text-xs text-slate-500 font-medium">Основное время</div>
+                <div class="text-3xl sm:text-4xl font-bold text-slate-900 tabular-nums tracking-tight leading-none" x-text="formatTime(remainingSec)"></div>
+                <button
+                  @click="timerRunning = !timerRunning"
+                  class="px-4 sm:px-5 py-1.5 sm:py-2 rounded-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold text-[11px] sm:text-xs shadow-sm transition inline-flex items-center gap-1"
+                >
+                  <span x-text="timerRunning ? '❚❚' : '▶'"></span>
+                  <span x-text="timerRunning ? 'Пауза' : 'Время'"></span>
+                </button>
+              </div>
+
+              <div class="flex items-start justify-end gap-2 min-w-0 text-right">
+                <div class="min-w-0 space-y-0.5">
+                  <div class="flex items-center justify-end gap-1.5 flex-wrap">
+                    <span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] sm:text-[11px] font-medium" x-text="`КО: ${blueKO}`"></span>
+                    <span class="text-[11px] sm:text-xs font-semibold text-blue-600">Синий</span>
+                  </div>
+                  <div class="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums leading-none" x-text="blueScore"></div>
+                  <div class="text-[10px] sm:text-[11px] text-slate-500 flex justify-end flex-wrap gap-x-1.5 leading-tight">
+                    <span x-text="`Уд:${blueStats.h}`"></span>
+                    <span x-text="`А:${blueStats.a}`"></span>
+                    <span x-text="`О:${blueStats.o}`"></span>
+                    <span x-text="`П:${blueStats.p}`"></span>
+                  </div>
+                </div>
+                <span class="w-1 h-16 sm:h-20 rounded-full bg-blue-600 mt-0.5 shrink-0"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-1.5 text-xs sm:text-sm">
+            <span class="text-slate-600">
+              Вердикт: <span class="font-semibold text-slate-900" x-text="verdictFull"></span>
+            </span>
+            <span class="font-semibold text-slate-900 tabular-nums shrink-0" x-text="`Очки: ${classPts.red} : ${classPts.blue}`"></span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+            <div class="card p-3 space-y-2">
+              <div class="flex justify-between items-center text-[11px] sm:text-xs">
+                <span class="text-slate-500 font-medium">Удержание (10/20 с)</span>
+                <span class="font-bold text-slate-900 tabular-nums" x-text="holdSec.toFixed(1).replace('.', ',') + ' с'"></span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-blue-600 rounded-full transition-all duration-200" :style="`width: ${Math.min(100, (holdSec / 20) * 100)}%`"></div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button @click="startHold('red')" class="h-8 sm:h-9 rounded-full bg-white hover:bg-rose-50 border border-slate-200 text-[11px] sm:text-xs font-medium text-slate-800 transition">Красн.</button>
+                <button @click="startHold('blue')" class="h-8 sm:h-9 rounded-full bg-white hover:bg-blue-50 border border-slate-200 text-[11px] sm:text-xs font-medium text-slate-800 transition">Синий</button>
+              </div>
+            </div>
+
+            <div class="card p-3 space-y-2">
+              <div class="flex justify-between items-center text-[11px] sm:text-xs">
+                <span class="text-slate-500 font-medium">Болевой (60 с)</span>
+                <span class="font-bold text-slate-900 tabular-nums" x-text="subSec.toFixed(1).replace('.', ',') + ' с'"></span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-rose-500 rounded-full transition-all duration-200" :style="`width: ${(subSec / 60) * 100}%`"></div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button @click="toggleSub('red')" class="h-8 sm:h-9 rounded-full bg-white hover:bg-rose-50 border border-slate-200 text-[11px] sm:text-xs font-medium text-slate-800 transition">Красн.</button>
+                <button @click="toggleSub('blue')" class="h-8 sm:h-9 rounded-full bg-white hover:bg-blue-50 border border-slate-200 text-[11px] sm:text-xs font-medium text-slate-800 transition">Синий</button>
+              </div>
+            </div>
+
+            <div class="card p-3 space-y-2">
+              <div class="flex justify-between items-center text-[11px] sm:text-xs">
+                <span class="text-slate-500 font-medium">Врач (2:00 на угол)</span>
+                <span class="font-bold text-slate-900 tabular-nums" x-text="`${formatTime(docRed)} / ${formatTime(docBlue)}`"></span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-rose-500 rounded-full" :style="`width: ${(docRed / 120) * 100}%`"></div>
+                </div>
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-blue-600 rounded-full" :style="`width: ${(docBlue / 120) * 100}%`"></div>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button @click="docRed = Math.max(0, docRed - 15)" class="h-8 sm:h-9 rounded-full bg-white hover:bg-rose-50 border border-slate-200 text-[11px] sm:text-xs font-medium text-slate-800 transition">Врач Кр.</button>
+                <button @click="docBlue = Math.max(0, docBlue - 15)" class="h-8 sm:h-9 rounded-full bg-white hover:bg-blue-50 border border-slate-200 text-[11px] sm:text-xs font-medium text-slate-800 transition">Врач Син.</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <div class="flex justify-between items-center text-xs px-1">
+                <span class="font-semibold text-rose-500">Действия: Красный угол</span>
+                <span class="text-slate-500 tabular-nums" x-text="`Уд: ${redStats.h}/4`"></span>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+                <button @click="addScore('red', 4)" class="min-h-[44px] px-2 sm:px-4 rounded-full bg-white hover:border-rose-300 hover:bg-rose-50/50 border border-slate-200 text-slate-900 font-semibold text-xs sm:text-sm shadow-[0_1px_2px_rgba(0,0,0,0.02)] whitespace-nowrap transition">+4 балла</button>
+                <button @click="addScore('red', 2)" class="min-h-[44px] px-2 sm:px-4 rounded-full bg-white hover:border-rose-300 hover:bg-rose-50/50 border border-slate-200 text-slate-900 font-semibold text-xs sm:text-sm shadow-[0_1px_2px_rgba(0,0,0,0.02)] whitespace-nowrap transition">+2 балла</button>
+                <button @click="addScore('red', 1)" class="min-h-[44px] px-2 sm:px-4 rounded-full bg-white hover:border-rose-300 hover:bg-rose-50/50 border border-slate-200 text-slate-900 font-semibold text-xs sm:text-sm shadow-[0_1px_2px_rgba(0,0,0,0.02)] whitespace-nowrap transition">+1 балл</button>
+
+                <button @click="addAux('red', 'p')" class="min-h-[40px] px-2 rounded-full bg-slate-100/80 hover:bg-slate-200/70 text-slate-700 font-medium text-xs transition" x-text="`П (${redStats.p})`"></button>
+                <button @click="addAux('red', 'o')" class="min-h-[40px] px-2 rounded-full bg-slate-100/80 hover:bg-slate-200/70 text-slate-700 font-medium text-xs transition" x-text="`О (${redStats.o})`"></button>
+                <button @click="addAux('red', 'a')" class="min-h-[40px] px-2 rounded-full bg-slate-100/80 hover:bg-slate-200/70 text-slate-700 font-medium text-xs transition" x-text="`А (${redStats.a})`"></button>
+
+                <button @click="finishWin('red', 'Чистый')" class="min-h-[40px] px-2 rounded-full bg-slate-100/80 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 font-medium text-xs transition">Чистый</button>
+                <button @click="finishWin('red', 'Болевой')" class="min-h-[40px] px-2 rounded-full bg-slate-100/80 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 font-medium text-xs transition">Болевой</button>
+                <button @click="addWarning('red')" class="min-h-[40px] px-2 rounded-full bg-slate-100/80 hover:bg-amber-50 hover:text-amber-700 text-slate-700 font-medium text-xs transition">Снятие</button>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex justify-between items-center text-xs px-1">
+                <span class="font-semibold text-blue-600">Действия: Синий угол</span>
+                <span class="text-slate-500 tabular-nums" x-text="`Уд: ${blueStats.h}/4`"></span>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+                <button @click="addScore('blue', 4)" class="min-h-[44px] px-2 sm:px-4 rounded-full bg-white hover:border-blue-300 hover:bg-blue-50/50 border border-slate-200 text-slate-900 font-semibold text-xs sm:text-sm shadow-[0_1px_2px_rgba(0,0,0,0.02)] whitespace-nowrap transition">+4 балла</button>
+                <button @click="addScore('blue', 2)" class="min-h-[44px] px-2 sm:px-4 rounded-full bg-white hover:border-blue-300 hover:bg-blue-50/50 border border-slate-200 text-slate-900 font-semibold text-xs sm:text-sm shadow-[0_1px_2px_rgba(0,0,0,0.02)] whitespace-nowrap transition">+2 балла</button>
+                <button @click="addScore('blue', 1)" class="min-h-[44px] px-2 sm:px-4 rounded-full bg-white hover:border-blue-300 hover:bg-blue-50/50 border border-slate-200 text-slate-900 font-semibold text-xs sm:text-sm shadow-[0_1px_2px_rgba(0,0,0,0.02)] whitespace-nowrap transition">+1 балл</button>
+
+                <button @click="addAux('blue', 'p')" class="min-h-[40px] px-2 rounded-full bg-slate-100/80 hover:bg-slate-200/70 text-slate-700 font-medium text-xs transition" x-text="`П (${blueStats.p})`"></button>
+                <button @click="addAux('blue', 'o')" class="min-h-[40px] px-2 rounded-full bg-slate-100/80 hover:bg-slate-200/70 text-slate-700 font-medium text-xs transition" x-text="`О (${blueStats.o})`"></button>
+                <button @click="addAux('blue', 'a')" class="min-h-[40px] px-2 rounded-full bg-slate-100/80 hover:bg-slate-200/70 text-slate-700 font-medium text-xs transition" x-text="`А (${blueStats.a})`"></button>
+
+                <button @click="finishWin('blue', 'Чистый')" class="min-h-[40px] px-2 rounded-full bg-slate-100/80 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 font-medium text-xs transition">Чистый</button>
+                <button @click="finishWin('blue', 'Болевой')" class="min-h-[40px] px-2 rounded-full bg-slate-100/80 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 font-medium text-xs transition">Болевой</button>
+                <button @click="addWarning('blue')" class="min-h-[40px] px-2 rounded-full bg-slate-100/80 hover:bg-amber-50 hover:text-amber-700 text-slate-700 font-medium text-xs transition">Снятие</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card p-3 sm:p-4 space-y-2.5">
+            <div class="flex justify-between items-center gap-2 text-xs">
+              <span class="text-slate-500 font-medium" x-text="`Журнал событий протокола (${log.length})`"></span>
+              <button @click="undoLast()" class="px-3 py-1 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold shrink-0 transition">
+                Отменить последнее
+              </button>
+            </div>
+            <div class="divide-y divide-slate-100 text-xs">
+              <template x-for="(ev, i) in log" :key="i">
+                <div class="py-2 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-slate-400 tabular-nums shrink-0" x-text="ev.time"></span>
+                    <span class="w-2 h-2 rounded-full shrink-0" :class="ev.corner === 'red' ? 'bg-rose-400' : 'bg-blue-500'"></span>
+                    <span class="font-semibold shrink-0" :class="ev.corner === 'red' ? 'text-rose-600' : 'text-blue-700'" x-text="ev.corner === 'red' ? 'Красный' : 'Синий'"></span>
+                    <span class="text-slate-600 truncate" x-text="ev.label"></span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0"
+                        :class="ev.corner === 'red' ? 'bg-rose-50 text-rose-600 border border-rose-200/70' : 'bg-blue-50 text-blue-600 border border-blue-200/70'"
+                        x-text="ev.pill"></span>
+                </div>
+              </template>
+            </div>
+          </div>
+        </main>
+      </div>
+    </template>
+
+    <!-- ========================================================= -->
+    <!-- ЭКРАН: СПИСОК ТУРНИРОВ (ГЛАВНЫЙ)                          -->
+    <!-- ========================================================= -->
+    <template x-if="screen === 'home'">
+      <div class="flex flex-col h-full">
+        <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-3 flex items-center gap-2">
+          <input
+            x-model="search"
+            type="text"
+            placeholder="Поиск турнира, клуба, города..."
+            class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500"
+          />
+          <button @click="screen = 'login'" class="w-10 h-10 rounded-full bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center shrink-0" title="Вход">
+            <span class="text-[11px] font-bold text-blue-600">Вход</span>
+          </button>
+        </header>
+
+        <main class="flex-1 overflow-y-auto overscroll-contain px-3 sm:px-4 py-3 space-y-3">
+          <div class="flex gap-2 overflow-x-auto no-scrollbar -mx-3 sm:-mx-4 px-3 sm:px-4 py-0.5">
+            <template x-for="st in ['Все', 'Идут схватки', 'Взвешивание', 'Регистрация']" :key="st">
+              <button
+                @click="filterStatus = st"
+                :class="filterStatus === st ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200'"
+                class="px-3.5 py-1.5 rounded-full border text-xs font-medium whitespace-nowrap shrink-0 transition"
+                x-text="st"
+              ></button>
+            </template>
+          </div>
+
+          <div class="flex justify-between items-center">
+            <span class="text-xs text-slate-500" x-text="`Турниров: ${filteredTournaments.length}`"></span>
+            <button @click="screen = 'create'" class="px-3.5 py-1.5 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+              + Создать турнир
+            </button>
+          </div>
+
+          <!-- Тайлы с фоном -->
+          <div class="space-y-2.5">
+            <template x-for="t in filteredTournaments" :key="t.id">
+              <article @click="openTournament(t)" class="card relative overflow-hidden p-3.5 sm:p-4 cursor-pointer hover:border-blue-300 transition">
+                <!-- Фон: изображение или SVG-паттерн -->
+                <div
+                  class="absolute inset-0 bg-cover bg-center pointer-events-none"
+                  :style="{ backgroundImage: 'url(' + JSON.stringify(getTournamentCover(t)) + ')' }"
+                ></div>
+                <!-- Светлый scrim для читаемости текста -->
+                <div class="absolute inset-0 pointer-events-none bg-gradient-to-r from-white/95 via-white/85 to-white/55"></div>
+
+                <div class="relative z-10 space-y-2">
+                  <div class="flex justify-between items-start gap-2">
+                    <div class="min-w-0">
+                      <div class="text-[11px] font-bold tracking-wider text-rose-500 uppercase" x-text="t.dateLabel"></div>
+                      <h3 class="text-base sm:text-lg font-bold text-slate-900 truncate" x-text="t.title"></h3>
+                      <p class="text-xs text-slate-500 truncate" x-text="t.organizer"></p>
+                    </div>
+                    <span
+                      class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 bg-white/80 backdrop-blur"
+                      :class="{
+                        'text-emerald-700 border-emerald-200': t.status === 'active',
+                        'text-amber-700 border-amber-200': t.status === 'weigh_in',
+                        'text-blue-600 border-blue-200': t.status === 'registration'
+                      }"
+                      x-text="t.statusLabel"
+                    ></span>
+                  </div>
+                  <div class="flex justify-between items-center text-xs text-slate-600 pt-2 border-t border-slate-200/70 gap-2">
+                    <span class="truncate" x-text="`${t.location} • ${t.mats} ковра`"></span>
+                    <span class="tabular-nums shrink-0" x-text="`${t.participants} участн.`"></span>
+                  </div>
+                  <div class="flex items-center justify-between text-[10px] text-slate-500">
+                    <span class="inline-flex items-center gap-1">
+                      <span class="w-1.5 h-1.5 rounded-full" :class="t.coverUrl ? 'bg-blue-500' : 'bg-slate-400'"></span>
+                      <span x-text="t.coverUrl ? 'Своё изображение' : 'Авто SVG-паттерн'"></span>
+                    </span>
+                  </div>
+                </div>
+              </article>
+            </template>
+          </div>
+        </main>
+      </div>
+    </template>
+
+    <!-- ========================================================= -->
+    <!-- ЭКРАН: ДЕТАЛИ ТУРНИРА                                     -->
+    <!-- ========================================================= -->
+    <template x-if="screen === 'tournament'">
+      <div class="flex flex-col h-full">
+        <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-3 flex items-center justify-between gap-2">
+          <button @click="screen = 'home'" class="text-xs text-slate-500 hover:text-slate-900 font-medium">← Все турниры</button>
+          <button @click="screen = 'judge'" class="px-3.5 py-1.5 rounded-full bg-blue-600 text-white text-xs font-semibold">Пульт судьи</button>
+        </header>
+
+        <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
+          <!-- Шапка деталей с фоном -->
+          <div class="card relative overflow-hidden p-4 sm:p-5 min-h-[140px] flex flex-col justify-end">
+            <div
+              class="absolute inset-0 bg-cover bg-center pointer-events-none"
+              :style="{ backgroundImage: 'url(' + JSON.stringify(getTournamentCover(current)) + ')' }"
+            ></div>
+            <div class="absolute inset-0 pointer-events-none bg-gradient-to-r from-white/95 via-white/85 to-white/55"></div>
+            <span class="absolute top-3 right-3 z-10 px-2.5 py-0.5 rounded-full bg-white/85 backdrop-blur border border-slate-200 text-[10px] font-medium text-slate-600" x-text="current.coverUrl ? 'Своё фото' : 'Авто SVG'"></span>
+
+            <div class="relative z-10 space-y-1">
+              <div class="text-xs font-bold text-rose-500 uppercase" x-text="current.dateLabel"></div>
+              <h2 class="text-lg sm:text-xl font-bold text-slate-900" x-text="current.title"></h2>
+              <p class="text-sm text-slate-600" x-text="current.organizer"></p>
+              <p class="text-xs text-slate-500" x-text="`${current.location} • Ковров: ${current.mats} • Участников: ${current.participants}`"></p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5 text-xs">
+            <template x-for="tabItem in [['info','Обзор'], ['participants','Люди'], ['bracket','Сетки'], ['live','Live']]" :key="tabItem[0]">
+              <button
+                @click="tournamentTab = tabItem[0]"
+                :class="tournamentTab === tabItem[0] ? 'bg-blue-600 text-white font-semibold' : 'bg-white text-slate-600 border border-slate-200'"
+                class="py-2 rounded-full transition"
+                x-text="tabItem[1]"
+              ></button>
+            </template>
+          </div>
+
+          <div x-show="tournamentTab === 'info'" class="card p-3.5 sm:p-4 space-y-3 text-sm">
+            <p class="text-slate-600 text-xs sm:text-sm">Регламент ФИАС: 3 минуты, явное преимущество 12 баллов, олимпийская система с утешением.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button @click="screen = 'weigh_in'" class="px-4 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs">Взвешивание / + Участник</button>
+              <button @click="screen = 'bracket'" class="px-4 py-2.5 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs">Открыть сетки</button>
+            </div>
+          </div>
+
+          <div x-show="tournamentTab === 'participants'" class="space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs text-slate-500" x-text="`Допущено: ${athletes.filter(a => a.status === 'Допущен').length} из ${athletes.length}`"></span>
+              <button @click="screen = 'weigh_in'" class="px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold">+ Взвесить</button>
+            </div>
+            <template x-for="a in athletes" :key="a.id">
+              <div class="card p-3 flex justify-between items-center text-xs gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-1 h-8 rounded-full bg-rose-500 shrink-0"></span>
+                  <div class="min-w-0">
+                    <div class="font-semibold text-slate-900 text-sm truncate" x-text="a.name"></div>
+                    <div class="text-slate-500 truncate" x-text="`${a.club} • ${a.weight} кг`"></div>
+                  </div>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold shrink-0" x-text="a.status"></span>
+              </div>
+            </template>
+          </div>
+
+          <div x-show="tournamentTab === 'bracket'" class="card p-3.5 sm:p-4 space-y-3">
+            <div class="text-xs text-slate-500">Олимпийская сетка с утешением</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                <div class="text-slate-500 mb-1">1/4 • №1</div>
+                <div class="font-semibold text-slate-900">А. Соколов — 8 (4)</div>
+                <div class="text-slate-500">Д. Верещагин — 0 (0)</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-blue-50/60 border border-blue-200">
+                <div class="text-blue-600 mb-1 font-semibold">Финал</div>
+                <div class="font-bold text-slate-900">А. Соколов</div>
+                <div class="text-slate-700">М. Кузнецов</div>
+              </div>
+            </div>
+            <button @click="screen = 'bracket'" class="w-full py-2.5 rounded-full bg-blue-600 text-white font-semibold text-xs">Открыть полную сетку и круговую</button>
+          </div>
+
+          <div x-show="tournamentTab === 'live'" class="card p-3.5 sm:p-4 space-y-3">
+            <div class="flex justify-between items-center">
+              <span class="text-xs text-slate-500">Ковёр №1 • Сейчас на ковре</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">На ковре</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex justify-between items-center gap-2">
+              <div class="min-w-0">
+                <div class="text-rose-600 font-semibold text-sm truncate">Красный: А. Соколов</div>
+                <div class="text-blue-600 font-semibold text-sm truncate">Синий: М. Кузнецов</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-2xl font-bold text-slate-900 tabular-nums">3 : 1</div>
+                <div class="text-xs text-slate-500 tabular-nums">02:41</div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </template>
+
+    <!-- ========================================================= -->
+    <!-- ЭКРАН: СЕТКА / КРУГОВАЯ                                   -->
+    <!-- ========================================================= -->
+    <template x-if="screen === 'bracket'">
+      <div class="flex flex-col h-full">
+        <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+          <button @click="screen = 'tournament'" class="text-xs text-slate-500 hover:text-slate-900 shrink-0">← Турнир</button>
+          <div class="flex gap-1.5">
+            <button @click="bracketMode = 'olympic'" :class="bracketMode === 'olympic' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-700'" class="px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap">Сетка + утешение</button>
+            <button @click="bracketMode = 'round'" :class="bracketMode === 'round' ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-700'" class="px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap">Круговая (4)</button>
+          </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
+          <div x-show="bracketMode === 'olympic'" class="card p-3 sm:p-4 space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs items-center">
+              <div class="space-y-2">
+                <div class="text-[11px] text-slate-400 font-semibold uppercase">1/4 финала</div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                  <div class="text-slate-400">1/4 • №1</div>
+                  <div class="flex justify-between gap-2"><span class="font-semibold text-slate-900 truncate">А. Соколов</span><span class="font-bold tabular-nums">8 (4)</span></div>
+                  <div class="flex justify-between gap-2 text-slate-500"><span class="truncate">Д. Верещагин</span><span class="tabular-nums">0 (0)</span></div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                  <div class="text-slate-400">1/4 • №2</div>
+                  <div class="flex justify-between gap-2 text-slate-500"><span class="truncate">Р. Гаджиев</span><span class="tabular-nums">2 (1)</span></div>
+                  <div class="flex justify-between gap-2"><span class="font-semibold text-slate-900 truncate">И. Мельников</span><span class="font-bold tabular-nums">5 (3)</span></div>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <div class="text-[11px] text-slate-400 font-semibold uppercase">1/2 финала</div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                  <div class="text-slate-400">1/2 • №5</div>
+                  <div class="flex justify-between gap-2"><span class="font-semibold text-slate-900 truncate">А. Соколов</span><span class="font-bold tabular-nums">6 (3)</span></div>
+                  <div class="flex justify-between gap-2 text-slate-500"><span class="truncate">И. Мельников</span><span class="tabular-nums">2 (1)</span></div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                  <div class="text-slate-400">1/2 • №6</div>
+                  <div class="flex justify-between gap-2"><span class="font-semibold text-slate-900 truncate">М. Кузнецов</span><span class="font-bold tabular-nums">10 (3,5)</span></div>
+                  <div class="flex justify-between gap-2 text-slate-500"><span class="truncate">Т. Асланов</span><span class="tabular-nums">2 (0,5)</span></div>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <div class="text-[11px] text-blue-600 font-semibold uppercase">Финал</div>
+                <div class="p-3 rounded-2xl bg-blue-50/50 border-2 border-blue-500 space-y-2">
+                  <div class="p-2 rounded-xl bg-white border border-blue-200 font-semibold text-slate-900">А. Соколов</div>
+                  <div class="p-2 rounded-xl bg-white border border-slate-200 text-slate-700">М. Кузнецов</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 border-t border-slate-100 text-xs">
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="text-slate-400 mb-1">Бронза А</div>
+                <div class="font-medium text-slate-800">Т. Асланов — Д. Верещагин</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="text-slate-400 mb-1">Бронза Б</div>
+                <div class="font-medium text-slate-800">И. Мельников — Е. Орлов</div>
+              </div>
+            </div>
+          </div>
+
+          <div x-show="bracketMode === 'round'" class="card p-3 sm:p-4 space-y-3 text-xs">
+            <div class="overflow-x-auto no-scrollbar -mx-1 px-1">
+              <table class="w-full min-w-[420px] text-left border-collapse">
+                <thead>
+                  <tr class="text-slate-400 border-b border-slate-100">
+                    <th class="py-2 pr-2 font-medium">Участник</th>
+                    <th class="py-2 px-2 font-medium text-center">№1</th>
+                    <th class="py-2 px-2 font-medium text-center">№2</th>
+                    <th class="py-2 px-2 font-medium text-center">№3</th>
+                    <th class="py-2 px-2 font-medium text-center">№4</th>
+                    <th class="py-2 px-2 font-medium text-center">Очки</th>
+                    <th class="py-2 px-2 font-medium text-center">4:0</th>
+                    <th class="py-2 pl-2 font-medium text-right">Место</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr>
+                    <td class="py-2.5 pr-2 font-semibold text-slate-900 whitespace-nowrap">№3 Т. Асланов</td>
+                    <td class="py-2.5 px-2 text-center"><span class="px-2 py-1 rounded-full bg-slate-100 text-slate-700 tabular-nums">3,5 (9:1)</span></td>
+                    <td class="py-2.5 px-2 text-center text-slate-400">·</td>
+                    <td class="py-2.5 px-2 text-center text-slate-400">—</td>
+                    <td class="py-2.5 px-2 text-center"><span class="px-2 py-1 rounded-full bg-slate-100 text-slate-700 tabular-nums">4 (8:0)</span></td>
+                    <td class="py-2.5 px-2 text-center font-bold tabular-nums">7,5</td>
+                    <td class="py-2.5 px-2 text-center tabular-nums">1</td>
+                    <td class="py-2.5 pl-2 text-right"><span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white font-bold whitespace-nowrap">1 место</span></td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 pr-2 font-semibold text-slate-900 whitespace-nowrap">№2 М. Кузнецов</td>
+                    <td class="py-2.5 px-2 text-center"><span class="px-2 py-1 rounded-full bg-slate-100 text-slate-700 tabular-nums">1 (2:5)</span></td>
+                    <td class="py-2.5 px-2 text-center text-slate-400">—</td>
+                    <td class="py-2.5 px-2 text-center text-slate-400">·</td>
+                    <td class="py-2.5 px-2 text-center"><span class="px-2 py-1 rounded-full bg-slate-100 text-slate-700 tabular-nums">3 (4:0)</span></td>
+                    <td class="py-2.5 px-2 text-center font-bold tabular-nums">4</td>
+                    <td class="py-2.5 px-2 text-center tabular-nums">0</td>
+                    <td class="py-2.5 pl-2 text-right"><span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium whitespace-nowrap">2 место</span></td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 pr-2 font-semibold text-slate-900 whitespace-nowrap">№1 А. Соколов</td>
+                    <td class="py-2.5 px-2 text-center text-slate-400">—</td>
+                    <td class="py-2.5 px-2 text-center"><span class="px-2 py-1 rounded-full bg-slate-100 text-slate-700 tabular-nums">3 (5:2)</span></td>
+                    <td class="py-2.5 px-2 text-center"><span class="px-2 py-1 rounded-full bg-slate-100 text-slate-700 tabular-nums">0,5 (1:9)</span></td>
+                    <td class="py-2.5 px-2 text-center"><span class="px-2 py-1 rounded-full bg-blue-600 text-white tabular-nums">·</span></td>
+                    <td class="py-2.5 px-2 text-center font-bold tabular-nums">3,5</td>
+                    <td class="py-2.5 px-2 text-center tabular-nums">0</td>
+                    <td class="py-2.5 pl-2 text-right"><span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium whitespace-nowrap">3 место</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100">
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                <div class="text-slate-400 font-medium">Круг 1</div>
+                <div class="flex justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-100"><span>№1 — №2</span><span class="tabular-nums font-medium">5:2</span></div>
+                <div class="flex justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-100"><span>№4 — №3</span><span class="tabular-nums font-medium">0:8</span></div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                <div class="text-slate-400 font-medium">Круг 2</div>
+                <div class="flex justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-100"><span>№1 — №3</span><span class="tabular-nums font-medium">1:9</span></div>
+                <div class="flex justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-100"><span>№2 — №4</span><span class="tabular-nums font-medium">4:0</span></div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                <div class="text-slate-400 font-medium">Круг 3</div>
+                <div class="flex justify-between bg-blue-600 text-white px-2.5 py-1.5 rounded-lg"><span>№1 — №4</span><span class="font-semibold">Счёт</span></div>
+                <div class="flex justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-100"><span>№3 — №2</span><span class="tabular-nums text-slate-400">—</span></div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </template>
+
+    <!-- ========================================================= -->
+    <!-- ЭКРАН: ВЗВЕШИВАНИЕ / УЧАСТНИКИ                            -->
+    <!-- ========================================================= -->
+    <template x-if="screen === 'weigh_in'">
+      <div class="flex flex-col h-full">
+        <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between">
+          <button @click="screen = 'tournament'" class="text-xs text-slate-500 hover:text-slate-900">← К турниру</button>
+          <span class="text-xs font-semibold text-slate-700">Взвешивание</span>
+        </header>
+        <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
+          <div class="card p-3.5 sm:p-4 space-y-3 text-sm">
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">ФИО спортсмена</label>
+              <input x-model="newAthlete.name" type="text" placeholder="Иванов Артём" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-slate-900" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">Клуб</label>
+                <input x-model="newAthlete.club" type="text" placeholder="СК Самбо-70" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-slate-900" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">Вес (кг)</label>
+                <input x-model.number="newAthlete.weight" type="number" step="0.05" placeholder="37.85" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-slate-900 tabular-nums" />
+              </div>
+            </div>
+
+            <div class="text-xs p-3 rounded-2xl border"
+                 :class="newAthlete.weight > 38 ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'">
+              <span x-show="!newAthlete.weight">Введите вес для проверки категории «до 38 кг».</span>
+              <span x-show="newAthlete.weight && newAthlete.weight <= 38">Допуск разрешён: <b x-text="newAthlete.weight + ' кг'"></b>.</span>
+              <span x-show="newAthlete.weight && newAthlete.weight > 38">Перевес — перевести в следующую категорию или снять.</span>
+            </div>
+
+            <button @click="addAthlete()" class="w-full px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition">
+              Подтвердить взвешивание
+            </button>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-xs text-slate-500 font-medium">Список спортсменов</div>
+            <template x-for="a in athletes" :key="a.id">
+              <div class="card p-3 flex justify-between items-center text-xs gap-2">
+                <div class="min-w-0">
+                  <div class="font-semibold text-slate-900 truncate" x-text="a.name"></div>
+                  <div class="text-slate-500 truncate" x-text="`${a.club} • ${a.weight} кг`"></div>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold shrink-0" x-text="a.status"></span>
+              </div>
+            </template>
+          </div>
+        </main>
+      </div>
+    </template>
+
+    <!-- ========================================================= -->
+    <!-- ЭКРАН: СОЗДАНИЕ ТУРНИРА (+ ФОН)                           -->
+    <!-- ========================================================= -->
+    <template x-if="screen === 'create'">
+      <div class="flex flex-col h-full">
+        <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between">
+          <button @click="screen = 'home'" class="text-xs text-slate-500 hover:text-slate-900">← Назад</button>
+          <span class="text-xs font-semibold text-slate-700">Новый турнир</span>
+        </header>
+        <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
+          <div class="card p-3.5 sm:p-4 space-y-3 text-sm">
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">Название</label>
+              <input x-model="newT.title" type="text" placeholder="Кубок клуба по самбо" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-slate-900" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">Дата</label>
+                <input x-model="newT.dateLabel" type="text" placeholder="22 ДЕКАБРЯ" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-slate-900" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">Ковров</label>
+                <input x-model.number="newT.mats" type="number" min="1" max="20" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-slate-900 tabular-nums" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">Организатор</label>
+              <input x-model="newT.organizer" type="text" placeholder="СК Самбо-70" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-slate-900" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">Место проведения</label>
+              <input x-model="newT.location" type="text" placeholder="ФОК Борец, Москва" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-slate-900" />
+            </div>
+
+            <!-- Блок фона тайла и шапки -->
+            <div class="space-y-2 pt-1">
+              <label class="block text-xs text-slate-500">Фон тайла в списке и шапки в деталях</label>
+
+              <!-- Превью -->
+              <div class="relative h-28 rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                <div
+                  class="absolute inset-0 bg-cover bg-center"
+                  :style="{ backgroundImage: 'url(' + JSON.stringify(newCoverPreview) + ')' }"
+                ></div>
+                <div class="absolute inset-0 bg-gradient-to-r from-white/95 via-white/85 to-white/55"></div>
+                <div class="relative z-10 p-3 h-full flex flex-col justify-end">
+                  <div class="text-[10px] font-bold text-rose-500 uppercase" x-text="newT.dateLabel || '22 ДЕКАБРЯ'"></div>
+                  <div class="text-sm font-bold text-slate-900 truncate" x-text="newT.title || 'Название турнира'"></div>
+                  <div class="text-[11px] text-slate-500 truncate" x-text="newT.organizer || 'Организатор турнира'"></div>
+                </div>
+                <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-white/85 backdrop-blur border border-slate-200 text-[10px] text-slate-600" x-text="newT.coverUrl ? 'Своё изображение' : 'Авто SVG'"></span>
+              </div>
+
+              <!-- Загрузка файла / генерация паттерна -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label class="inline-flex items-center justify-center px-3 py-2 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 cursor-pointer transition">
+                  Загрузить изображение
+                  <input type="file" accept="image/*" class="hidden" @change="onCoverFile($event)" />
+                </label>
+                <button type="button" @click="newT.patternSeed = randomSeed()" class="px-3 py-2 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 transition">
+                  Другой SVG-паттерн
+                </button>
+              </div>
+
+              <!-- URL -->
+              <div class="flex gap-2">
+                <input
+                  x-model.trim="newT.coverUrl"
+                  type="url"
+                  placeholder="или ссылка на изображение (https://...)"
+                  class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-full px-4 py-2 text-xs text-slate-900"
+                />
+                <button
+                  type="button"
+                  x-show="newT.coverUrl"
+                  @click="newT.coverUrl = ''"
+                  class="px-3 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700 shrink-0"
+                >Сбросить</button>
+              </div>
+              <p class="text-[11px] text-slate-400">
+                Если изображение не добавлено, сгенерируется геометрический SVG-паттерн (линии, квадраты, ромбы, круги).
+              </p>
+            </div>
+
+            <div class="text-xs bg-slate-50 border border-slate-200 rounded-2xl p-3 text-slate-600">
+              PIN-коды: <span class="font-semibold text-slate-900 tabular-nums">Весы 1042 • Ковёр №1 4821</span>
+            </div>
+            <button @click="createTournament()" class="w-full px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition">
+              Создать турнир
+            </button>
+          </div>
+        </main>
+      </div>
+    </template>
+
+    <!-- ========================================================= -->
+    <!-- ЭКРАН: ВХОД                                               -->
+    <!-- ========================================================= -->
+    <template x-if="screen === 'login'">
+      <div class="flex flex-col h-full">
+        <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between">
+          <button @click="screen = 'home'" class="text-xs text-slate-500 hover:text-slate-900">← На главную</button>
+          <span class="text-xs font-semibold text-slate-700">Вход</span>
+        </header>
+        <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
+          <div class="card p-3.5 sm:p-4 space-y-3 text-sm">
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <button @click="loginMode = 'participant'" :class="loginMode === 'participant' ? 'bg-blue-600 text-white font-semibold' : 'bg-slate-100 text-slate-600'" class="py-2.5 rounded-full transition">Участник / Тренер</button>
+              <button @click="loginMode = 'staff'" :class="loginMode === 'staff' ? 'bg-rose-600 text-white font-semibold' : 'bg-slate-100 text-slate-600'" class="py-2.5 rounded-full transition">Судья / PIN</button>
+            </div>
+
+            <div x-show="loginMode === 'participant'" class="space-y-3">
+              <input type="text" placeholder="+7 999 123-45-67 или Telegram" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-slate-900" />
+              <button @click="screen = 'home'" class="w-full px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm">Получить код / Войти</button>
+            </div>
+
+            <div x-show="loginMode === 'staff'" class="space-y-3">
+              <input type="text" maxlength="4" placeholder="PIN (4821)" class="w-full bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-center text-xl tracking-widest font-bold text-slate-900 tabular-nums" />
+              <button @click="screen = 'judge'" class="w-full px-6 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm">Войти на пульт ковра</button>
+            </div>
+
+            <button @click="screen = 'home'" class="w-full py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium">
+              Продолжить как гость
+            </button>
+          </div>
+        </main>
+      </div>
+    </template>
+
+    <!-- ========================================================= -->
+    <!-- ЭКРАН: МОЙ ТРЕКЕР                                         -->
+    <!-- ========================================================= -->
+    <template x-if="screen === 'tracker'">
+      <div class="flex flex-col h-full">
+        <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between">
+          <span class="text-sm font-bold text-slate-900">Мой трекер</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">К ковру</span>
+        </header>
+        <main class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-3">
+          <div class="card p-3.5 sm:p-4 space-y-3">
+            <div class="flex justify-between items-start gap-2">
+              <div class="min-w-0">
+                <div class="text-xs text-slate-500 truncate">Иванов Артём • до 38 кг</div>
+                <div class="text-base sm:text-lg font-bold text-slate-900">Ковёр №2</div>
+              </div>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex justify-between items-center gap-2 text-xs">
+              <div>
+                <div class="text-slate-500">Ваш угол</div>
+                <div class="font-bold text-rose-600 text-sm">КРАСНЫЙ</div>
+              </div>
+              <div class="text-right">
+                <div class="text-slate-500">Соперник</div>
+                <div class="font-bold text-blue-600 text-sm">Петров Максим</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card p-3.5 sm:p-4 space-y-2.5 text-xs">
+            <div class="text-slate-500 font-medium">Очередь на ковре</div>
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex justify-between items-center gap-2">
+              <div class="min-w-0">
+                <div class="font-semibold text-slate-900 truncate">Сидоров К. — Козлов Е.</div>
+                <div class="text-slate-500">Схватка №12</div>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold shrink-0">На ковре</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex justify-between items-center gap-2">
+              <div class="min-w-0">
+                <div class="font-semibold text-slate-900 truncate">Иванов А. — Петров М.</div>
+                <div class="text-slate-500">Схватка №13</div>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-semibold shrink-0">К ковру</span>
+            </div>
+          </div>
+        </main>
+      </div>
+    </template>
+
+    <!-- ========================================================= -->
+    <!-- НИЖНЯЯ ПАНЕЛЬ                                             -->
+    <!-- ========================================================= -->
+    <nav class="shrink-0 bg-white/95 backdrop-blur border-t border-slate-200 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-5">
+      <button @click="screen = 'home'" class="flex flex-col items-center gap-1 text-[10px] py-0.5" :class="screen === 'home' || screen === 'tournament' ? 'text-blue-600 font-semibold' : 'text-slate-500'">
+        <span class="w-8 h-8 rotate-45 rounded-lg border flex items-center justify-center transition" :class="screen === 'home' || screen === 'tournament' ? 'bg-blue-50 border-blue-300' : 'bg-slate-50 border-slate-200'">
+          <span class="-rotate-45 text-xs">🏆</span>
+        </span>
+        Турниры
+      </button>
+      <button @click="screen = 'judge'" class="flex flex-col items-center gap-1 text-[10px] py-0.5" :class="screen === 'judge' ? 'text-rose-600 font-semibold' : 'text-slate-500'">
+        <span class="w-8 h-8 rotate-45 rounded-lg border flex items-center justify-center transition" :class="screen === 'judge' ? 'bg-rose-50 border-rose-300' : 'bg-slate-50 border-slate-200'">
+          <span class="-rotate-45 text-xs">⏱</span>
+        </span>
+        Судья
+      </button>
+      <button @click="screen = 'tracker'" class="flex flex-col items-center gap-1 text-[10px] py-0.5" :class="screen === 'tracker' ? 'text-emerald-600 font-semibold' : 'text-slate-500'">
+        <span class="w-8 h-8 rotate-45 rounded-lg border flex items-center justify-center transition" :class="screen === 'tracker' ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'">
+          <span class="-rotate-45 text-xs">🏅</span>
+        </span>
+        Трекер
+      </button>
+      <button @click="screen = 'bracket'" class="flex flex-col items-center gap-1 text-[10px] py-0.5" :class="screen === 'bracket' ? 'text-blue-600 font-semibold' : 'text-slate-500'">
+        <span class="w-8 h-8 rotate-45 rounded-lg border flex items-center justify-center transition" :class="screen === 'bracket' ? 'bg-blue-50 border-blue-300' : 'bg-slate-50 border-slate-200'">
+          <span class="-rotate-45 text-xs">🌿</span>
+        </span>
+        Сетки
+      </button>
+      <button @click="screen = 'login'" class="flex flex-col items-center gap-1 text-[10px] py-0.5" :class="screen === 'login' ? 'text-slate-900 font-semibold' : 'text-slate-500'">
+        <span class="w-8 h-8 rotate-45 rounded-lg border flex items-center justify-center transition" :class="screen === 'login' ? 'bg-slate-100 border-slate-300' : 'bg-slate-50 border-slate-200'">
+          <span class="-rotate-45 text-xs">👤</span>
+        </span>
+        Вход
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ГЕНЕРАТОР ГЕОМЕТРИЧЕСКОГО SVG-ПАТТЕРНА (детерминированный по seed)
+    // =========================================================================
+    const patternCache = new Map();
+
+    function hashStr(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function generatePatternDataUri(seedRaw) {
+      const seed = String(seedRaw || 'sambo-default');
+      if (patternCache.has(seed)) return patternCache.get(seed);
+
+      const rand = mulberry32(hashStr(seed));
+      const W = 420, H = 160;
+      const palette = ['#2563eb', '#e11d48', '#059669', '#f59e0b', '#64748b'];
+      const pick = () => palette[Math.floor(rand() * palette.length)];
+      const parts = [];
+
+      parts.push(`<rect width="${W}" height="${H}" fill="#f8fafc"/>`);
+
+      // Крупные мягкие круги на фоне
+      for (let i = 0; i < 4; i++) {
+        const cx = 40 + rand() * (W - 80);
+        const cy = 20 + rand() * (H - 40);
+        const r = 35 + rand() * 55;
+        const col = pick();
+        parts.push(
+          `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" ` +
+          `fill="${col}" fill-opacity="${(0.03 + rand() * 0.04).toFixed(3)}" ` +
+          `stroke="${col}" stroke-opacity="${(0.08 + rand() * 0.06).toFixed(3)}" ` +
+          `stroke-width="${(1 + rand() * 1.5).toFixed(2)}"/>`
+        );
+      }
+
+      // Геометрические линии
+      const lineCount = 9 + Math.floor(rand() * 5);
+      for (let i = 0; i < lineCount; i++) {
+        const col = pick();
+        const x1 = -20 + rand() * (W + 40);
+        const y1 = -10 + rand() * (H + 20);
+        const angle = (rand() > 0.5 ? 1 : -1) * (Math.PI / 6 + rand() * (Math.PI / 3));
+        const len = 80 + rand() * 180;
+        const x2 = x1 + Math.cos(angle) * len;
+        const y2 = y1 + Math.sin(angle) * len;
+        parts.push(
+          `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" ` +
+          `stroke="${col}" stroke-opacity="${(0.08 + rand() * 0.12).toFixed(3)}" ` +
+          `stroke-width="${(1 + rand() * 1.2).toFixed(2)}" stroke-linecap="round"/>`
+        );
+      }
+
+      // Квадраты и ромбы (повёрнутые квадраты)
+      const shapeCount = 10 + Math.floor(rand() * 6);
+      for (let i = 0; i < shapeCount; i++) {
+        const size = 14 + rand() * 34;
+        const x = 15 + rand() * (W - 30 - size);
+        const y = 12 + rand() * (H - 24 - size);
+        const col = pick();
+        const isDiamond = rand() > 0.42;
+        const rot = isDiamond ? 45 : (rand() > 0.7 ? 90 : 0);
+        const cx = x + size / 2;
+        const cy = y + size / 2;
+        const fillOp = rand() > 0.45 ? (0.04 + rand() * 0.07).toFixed(3) : '0';
+        const strokeOp = (0.12 + rand() * 0.16).toFixed(3);
+        parts.push(
+          `<rect x="${(x - cx).toFixed(1)}" y="${(y - cy).toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" ` +
+          `rx="${(isDiamond ? 2 : 4).toFixed(1)}" fill="${col}" fill-opacity="${fillOp}" ` +
+          `stroke="${col}" stroke-opacity="${strokeOp}" stroke-width="${(1.2 + rand() * 1.4).toFixed(2)}" ` +
+          `transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${rot})"/>`
+        );
+      }
+
+      // Круги и кольца
+      const circleCount = 6 + Math.floor(rand() * 4);
+      for (let i = 0; i < circleCount; i++) {
+        const cx = 20 + rand() * (W - 40);
+        const cy = 15 + rand() * (H - 30);
+        const r = 8 + rand() * 28;
+        const col = pick();
+        const ring = rand() > 0.45;
+        parts.push(
+          `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" ` +
+          `fill="${ring ? 'none' : col}" fill-opacity="${ring ? '0' : (0.04 + rand() * 0.06).toFixed(3)}" ` +
+          `stroke="${col}" stroke-opacity="${(0.14 + rand() * 0.16).toFixed(3)}" ` +
+          `stroke-width="${(1.2 + rand() * 1.5).toFixed(2)}"/>`
+        );
+      }
+
+      // Тонкие рамки сверху/снизу
+      parts.push(`<line x1="0" y1="1" x2="${W}" y2="1" stroke="#e2e8f0" stroke-width="1"/>`);
+      parts.push(`<line x1="0" y1="${H - 1}" x2="${W}" y2="${H - 1}" stroke="#e2e8f0" stroke-width="1"/>`);
+
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${parts.join('')}</svg>`;
+      const uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      patternCache.set(seed, uri);
+      return uri;
+    }
+
+    // =========================================================================
+    // ALPINE APP
+    // =========================================================================
+    function samboApp() {
+      return {
+        screen: 'home',
+        search: '',
+        filterStatus: 'Все',
+        tournamentTab: 'info',
+        bracketMode: 'olympic',
+        loginMode: 'participant',
+
+        durationSelect: '300',
+        remainingSec: 232,
+        timerRunning: false,
+        redScore: 2,
+        blueScore: 5,
+        redKO: 1,
+        blueKO: 3,
+        redStats: { p: 0, o: 0, a: 0, h: 0 },
+        blueStats: { p: 0, o: 0, a: 0, h: 4 },
+
+        holdSec: 20.0,
+        holdTimer: null,
+        subSec: 0.0,
+        docRed: 120,
+        docBlue: 120,
+
+        log: [
+          { time: '00:31', corner: 'blue', label: 'Удержание 20 с (итого +4)', pill: 'Син. +4', delta: 4, kind: 'hold' },
+          { time: '00:31', corner: 'blue', label: 'Удержание 10 с (+2)', pill: 'Син. +2', delta: 2, kind: 'hold10' },
+          { time: '00:09', corner: 'blue', label: 'Бросок (+1)', pill: 'Син. +1', delta: 1, kind: 'score' },
+          { time: '00:04', corner: 'red', label: 'Бросок (+2)', pill: 'Кр. +2', delta: 2, kind: 'score' }
+        ],
+
+        tournaments: [
+          {
+            id: 1,
+            dateLabel: '22 ДЕКАБРЯ',
+            title: 'Кубок клуба по самбо',
+            organizer: 'СК Самбо-70 • Москва',
+            location: 'ФОК Борец',
+            mats: 2,
+            participants: 84,
+            status: 'active',
+            statusLabel: 'Идут схватки',
+            coverUrl: '',
+            patternSeed: 'sambo-cup-2026'
+          },
+          {
+            id: 2,
+            dateLabel: '10 ЯНВАРЯ',
+            title: 'Первенство ДЮСШ',
+            organizer: 'ДЮСШ №2 • Химки',
+            location: 'Спортзал №2',
+            mats: 1,
+            participants: 32,
+            status: 'registration',
+            statusLabel: 'Регистрация',
+            coverUrl: '',
+            patternSeed: 'dussh-2-himki'
+          },
+          {
+            id: 3,
+            dateLabel: '05 ФЕВРАЛЯ',
+            title: 'Открытый турнир ФИАС',
+            organizer: 'Федерация самбо',
+            location: 'Дворец спорта',
+            mats: 4,
+            participants: 210,
+            status: 'weigh_in',
+            statusLabel: 'Взвешивание',
+            coverUrl: '',
+            patternSeed: 'fias-open-2026'
+          }
+        ],
+        current: {},
+        athletes: [
+          { id: 1, name: 'Иванов Артём', club: 'СК Самбо-70', weight: 37.85, status: 'Допущен' },
+          { id: 2, name: 'Петров Максим', club: 'ДЮСШ №2', weight: 37.5, status: 'Допущен' }
+        ],
+        newT: {
+          title: '',
+          dateLabel: '22 ДЕКАБРЯ',
+          organizer: '',
+          location: '',
+          mats: 1,
+          coverUrl: '',
+          patternSeed: 'new-tournament'
+        },
+        newAthlete: { name: '', club: '', weight: null },
+
+        init() {
+          this.current = this.tournaments[0];
+          this.newT.patternSeed = this.randomSeed();
+          setInterval(() => {
+            if (this.timerRunning && this.remainingSec > 0) this.remainingSec--;
+          }, 1000);
+        },
+
+        randomSeed() {
+          return Math.random().toString(36).slice(2, 10);
+        },
+
+        getTournamentCover(t) {
+          if (t && t.coverUrl && String(t.coverUrl).trim()) {
+            return String(t.coverUrl).trim();
+          }
+          const seed = (t && t.patternSeed) ? t.patternSeed : ('t-' + (t ? t.id : '0'));
+          return generatePatternDataUri(seed);
+        },
+
+        get newCoverPreview() {
+          if (this.newT.coverUrl && String(this.newT.coverUrl).trim()) {
+            return String(this.newT.coverUrl).trim();
+          }
+          return generatePatternDataUri(this.newT.patternSeed || 'new-preview');
+        },
+
+        onCoverFile(e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            this.newT.coverUrl = String(ev.target.result || '');
+            e.target.value = '';
+          };
+          reader.readAsDataURL(file);
+        },
+
+        get filteredTournaments() {
+          return this.tournaments.filter(t => {
+            const q = this.search.toLowerCase().trim();
+            const matchQ = !q || t.title.toLowerCase().includes(q) || t.organizer.toLowerCase().includes(q) || t.location.toLowerCase().includes(q);
+            const matchSt = this.filterStatus === 'Все' || t.statusLabel === this.filterStatus;
+            return matchQ && matchSt;
+          });
+        },
+
+        openTournament(t) {
+          this.current = t;
+          this.screen = 'tournament';
+        },
+
+        createTournament() {
+          const t = {
+            id: Date.now(),
+            dateLabel: this.newT.dateLabel || '22 ДЕКАБРЯ',
+            title: this.newT.title || 'Новый турнир по самбо',
+            organizer: this.newT.organizer || 'Организатор турнира',
+            location: this.newT.location || 'Спортзал',
+            mats: this.newT.mats || 1,
+            participants: 0,
+            status: 'registration',
+            statusLabel: 'Регистрация',
+            coverUrl: (this.newT.coverUrl || '').trim(),
+            patternSeed: this.newT.patternSeed || ('t-' + Date.now())
+          };
+          this.tournaments.unshift(t);
+          this.current = t;
+          this.newT = {
+            title: '',
+            dateLabel: '22 ДЕКАБРЯ',
+            organizer: '',
+            location: '',
+            mats: 1,
+            coverUrl: '',
+            patternSeed: this.randomSeed()
+          };
+          this.screen = 'weigh_in';
+        },
+
+        addAthlete() {
+          if (!this.newAthlete.name) return;
+          const w = Number(this.newAthlete.weight || 0);
+          this.athletes.push({
+            id: Date.now(),
+            name: this.newAthlete.name,
+            club: this.newAthlete.club || 'Клуб',
+            weight: w,
+            status: w <= 38 ? 'Допущен' : 'Перевес'
+          });
+          this.newAthlete = { name: '', club: '', weight: null };
+        },
+
+        formatTime(sec) {
+          const m = String(Math.floor(sec / 60)).padStart(2, '0');
+          const s = String(sec % 60).padStart(2, '0');
+          return `${m}:${s}`;
+        },
+
+        currentBoutSec() {
+          return Math.max(0, Number(this.durationSelect) - this.remainingSec);
+        },
+
+        addLog(corner, label, delta) {
+          const short = corner === 'red' ? 'Кр.' : 'Син.';
+          this.log.unshift({
+            time: this.formatTime(this.currentBoutSec()),
+            corner,
+            label,
+            pill: delta > 0 ? `${short} +${delta}` : '0',
+            delta
+          });
+        },
+
+        addScore(corner, pts) {
+          if (corner === 'red') { this.redScore += pts; this.redStats.p++; }
+          else { this.blueScore += pts; this.blueStats.p++; }
+          this.addLog(corner, `Бросок (+${pts})`, pts);
+        },
+
+        addAux(corner, key) {
+          const map = { p: ['П', 'Приём'], o: ['О', 'Замечание'], a: ['А', 'Активность'] };
+          if (corner === 'red') this.redStats[key]++;
+          else this.blueStats[key]++;
+          this.addLog(corner, `${map[key][1]} (${map[key][0]})`, 0);
+        },
+
+        addWarning(corner) {
+          const opp = corner === 'red' ? 'blue' : 'red';
+          if (corner === 'red') this.redKO++;
+          else this.blueKO++;
+
+          let pts = 0;
+          const ko = corner === 'red' ? this.redKO : this.blueKO;
+          if (ko === 2) pts = 1;
+          if (ko >= 3) pts = 2;
+          if (pts) {
+            if (opp === 'red') this.redScore += pts;
+            else this.blueScore += pts;
+          }
+          this.addLog(corner, `Снятие / Предупреждение (КО ${ko})`, pts);
+        },
+
+        finishWin(corner, label) {
+          this.timerRunning = false;
+          if (corner === 'red') {
+            this.redScore = Math.max(this.redScore, this.blueScore + 12);
+            this.redStats.p++;
+          } else {
+            this.blueScore = Math.max(this.blueScore, this.redScore + 12);
+            this.blueStats.p++;
+          }
+          this.addLog(corner, `Победа (${label})`, 4);
+        },
+
+        startHold(corner) {
+          clearInterval(this.holdTimer);
+          this.holdSec = 0;
+          this.holdTimer = setInterval(() => {
+            this.holdSec = Math.min(20, +(this.holdSec + 0.5).toFixed(1));
+            if (this.holdSec === 10 || this.holdSec === 20) {
+              const target = this.holdSec === 10 ? 2 : 4;
+              const st = corner === 'red' ? this.redStats : this.blueStats;
+              const diff = Math.max(0, target - st.h);
+              if (diff > 0) {
+                st.h = target;
+                if (corner === 'red') this.redScore += diff;
+                else this.blueScore += diff;
+                this.addLog(corner, `Удержание ${this.holdSec} с`, diff);
+              }
+            }
+            if (this.holdSec >= 20) clearInterval(this.holdTimer);
+          }, 250);
+        },
+
+        toggleSub(corner) {
+          if (this.subSec > 0) {
+            this.subSec = 0;
+            return;
+          }
+          this.subSec = 60;
+          const t = setInterval(() => {
+            this.subSec = Math.max(0, +(this.subSec - 0.5).toFixed(1));
+            if (this.subSec <= 0) clearInterval(t);
+          }, 500);
+        },
+
+        undoLast() {
+          const ev = this.log.shift();
+          if (!ev) return;
+          if (ev.corner === 'red' && ev.delta > 0) {
+            this.redScore = Math.max(0, this.redScore - ev.delta);
+            if (ev.kind === 'hold') this.redStats.h = Math.max(0, this.redStats.h - 4);
+            if (ev.kind === 'hold10') this.redStats.h = Math.max(0, this.redStats.h - 2);
+          }
+          if (ev.corner === 'blue' && ev.delta > 0) {
+            this.blueScore = Math.max(0, this.blueScore - ev.delta);
+            if (ev.kind === 'hold') this.blueStats.h = Math.max(0, this.blueStats.h - 4);
+            if (ev.kind === 'hold10') this.blueStats.h = Math.max(0, this.blueStats.h - 2);
+          }
+        },
+
+        resetJudge() {
+          clearInterval(this.holdTimer);
+          this.remainingSec = Number(this.durationSelect);
+          this.timerRunning = false;
+          this.redScore = 0;
+          this.blueScore = 0;
+          this.redKO = 0;
+          this.blueKO = 0;
+          this.redStats = { p: 0, o: 0, a: 0, h: 0 };
+          this.blueStats = { p: 0, o: 0, a: 0, h: 0 };
+          this.holdSec = 0;
+          this.subSec = 0;
+          this.docRed = 120;
+          this.docBlue = 120;
+          this.log = [];
+        },
+
+        get verdictTitle() {
+          const diff = Math.abs(this.redScore - this.blueScore);
+          const side = this.redScore >= this.blueScore ? 'Красного' : 'Синего';
+          if (diff === 0) return 'Равенство — тай-брейк по активности';
+          if (diff >= 12) return `Победа ${side} по баллам`;
+          return `Победа ${side} по баллам`;
+        },
+
+        get verdictFull() {
+          const diff = Math.abs(this.redScore - this.blueScore);
+          const side = this.redScore >= this.blueScore ? 'Красного' : 'Синего';
+          if (diff === 0) return 'Ничья по баллам — решение по активности';
+          if (diff >= 12) return `Победа ${side} — Явное преимущество 12+ (4:0)`;
+          if (diff >= 8) return `Победа ${side} — Преимущество 8–11`;
+          return `Победа ${side} — Разница ${diff} баллов (1–7)`;
+        },
+
+        get classPts() {
+          const diff = Math.abs(this.redScore - this.blueScore);
+          if (diff === 0) return { red: 1.5, blue: 1.5 };
+          const win = diff >= 12 ? 4 : diff >= 8 ? 3.5 : 3;
+          const lose = diff >= 12 ? 0 : diff >= 8 ? (Math.min(this.redScore, this.blueScore) > 0 ? 0.5 : 0) : (Math.min(this.redScore, this.blueScore) > 0 ? 1 : 0);
+          return this.redScore > this.blueScore
+            ? { red: win, blue: lose }
+            : { red: lose, blue: win };
+        }
+      };
+    }
+  </script>
+</body>
+</html>
