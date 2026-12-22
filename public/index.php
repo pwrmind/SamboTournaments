@@ -1,6 +1,19 @@
 <?php
 declare(strict_types=1);
 
+$uriPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+if (is_string($uriPath) && $uriPath !== '/' && is_file(__DIR__ . $uriPath)) {
+    return false; // PHP built-in server: отдать статический файл (uploads, index.html)
+}
+
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, Idempotency-Key');
+header('Access-Control-Allow-Methods: GET, POST, PATCH, DELETE, OPTIONS');
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
+
 spl_autoload_register(function (string $class): void {
     $prefix = 'App\\';
     if (!str_starts_with($class, $prefix)) return;

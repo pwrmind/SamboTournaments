@@ -114,13 +114,15 @@ final class PublicController
         $st->execute([$tid, $mat]);
         $activeId = $st->fetchColumn();
 
-        $current = $activeId ? ScoringEngine::liveState($pdo, $activeId) : null;
+        $live = $activeId ? ScoringEngine::liveState($pdo, $activeId) : null;
+        if ($live) $live['bout'] = BoutController::enrichBouts($pdo, [$live['bout']])[0];
 
         $st = $pdo->prepare("SELECT * FROM bouts WHERE tournament_id = ? AND mat_number = ? AND status IN ('scheduled','warming_up','on_deck') ORDER BY queue_order, id LIMIT 5");
         $st->execute([$tid, $mat]);
         $queue = $st->fetchAll();
 
-        return new JsonResponse(['current' => $current, 'queue' => $queue]);
+        $queue = BoutController::enrichBouts($pdo, $queue);
+        return new JsonResponse(['current' => $live, 'queue' => $queue]);
     }
 
     public static function results(Request $req): JsonResponse

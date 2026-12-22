@@ -90,6 +90,12 @@ final class Auth
     }
 
     public static function claims(): ?array { return self::$claims; }
-    public static function userId(): ?string { return self::$claims['sub'] ?? null; }
+    public static function userId(): ?string
+    {
+        $c = self::$claims;
+        if (!$c) return null;
+        if (!empty($c['staff'])) return null; // staff PIN — не пользователь из users
+        return $c['sub'] ?? null;
+    }
     public static function staffContext(): ?array { return self::$claims['staff'] ?? null; }
 }

@@ -89,6 +89,7 @@ $add('POST', '/registrations/{registrationId}/move-category', [RegistrationContr
 $add('GET', '/tournaments/{tournamentId}/bouts', [BoutController::class, 'listByTournament'], [], true);
 $add('POST', '/tournaments/{tournamentId}/bouts', [BoutController::class, 'create'], ['admin', 'mat_secretary']);
 $add('GET', '/bouts/{boutId}', [BoutController::class, 'get'], [], true);
+$add('GET', '/bouts/{boutId}/live', [BoutController::class, 'live'], [], true);
 $add('PATCH', '/bouts/{boutId}', [BoutController::class, 'update'], ['admin', 'mat_secretary']);
 $add('DELETE', '/bouts/{boutId}', [BoutController::class, 'delete'], ['admin']);
 $add('POST', '/bouts/{boutId}/status', [BoutController::class, 'transitionStatus'], ['mat_secretary', 'admin']);

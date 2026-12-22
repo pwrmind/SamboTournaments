@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(@echo *)",
+      "Bash(php *)",
+      "Bash($erroractionpreference='stop')",
+      "Bash($src='c:\\projects\\php\\sambotournaments\\todo.md')",
+      "Bash($dst='c:\\projects\\php\\sambotournaments\\index.html')",
+      "Bash($raw=[io.file]::readalltext)",
+      "Bash($ls=$raw *)",
+      "Bash($dst, *)",
+      "Bash(cd *)",
+      "Bash(curl *)",
+      "Bash(echo.)",
+      "Bash(set *)",
+      "Bash(move *)",
+      "Bash(echo *)",
+      "Bash(del *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(findstr *)",
+      "Bash(dir *)"
+    ]
+  },
+  "$version": 4
+}

@@ -198,6 +198,7 @@ final class CategoryController
         $st->execute([$id]);
         $bouts = $st->fetchAll();
 
+        $bouts = BoutController::enrichBouts($pdo, $bouts);
         return new JsonResponse(['nodes' => $nodes, 'bouts' => $bouts]);
     }
 

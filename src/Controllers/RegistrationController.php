@@ -21,7 +21,11 @@ final class RegistrationController
         if ($cat = $req->query('category_id')) { $where[] = 'category_id = ?'; $params[] = $cat; }
         if ($status = $req->query('status')) { $where[] = 'status = ?'; $params[] = $status; }
 
-        $sql = 'SELECT * FROM registrations WHERE ' . implode(' AND ', $where) . ' ORDER BY created_at DESC';
+        $sql = "SELECT r.*, a.full_name AS athlete_name, a.birth_date, a.gender, c.name AS club_name
+                FROM registrations r
+                JOIN athletes a ON a.id = r.athlete_id
+                LEFT JOIN clubs c ON c.id = a.club_id
+                WHERE " . implode(' AND ', array_map(static fn ($w) => 'r.' . $w, $where)) . ' ORDER BY r.created_at DESC';
         $st = $pdo->prepare($sql);
         $st->execute($params);
         $items = $st->fetchAll();
@@ -69,7 +73,13 @@ final class RegistrationController
 
     public static function get(Request $req): JsonResponse
     {
-        $st = Database::pdo()->prepare('SELECT * FROM registrations WHERE id = ?');
+        $st = Database::pdo()->prepare("
+            SELECT r.*, a.full_name AS athlete_name, a.birth_date, a.gender, c.name AS club_name
+            FROM registrations r
+            JOIN athletes a ON a.id = r.athlete_id
+            LEFT JOIN clubs c ON c.id = a.club_id
+            WHERE r.id = ?
+        ");
         $st->execute([$req->params['registrationId']]);
         $row = $st->fetch();
         if (!$row) throw new HttpException(404, 'Not Found', 'Registration not found');

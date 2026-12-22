@@ -19,15 +19,18 @@ final class TournamentController
         $where = [];
         $params = [];
 
-        if ($status = $req->query('status')) { $where[] = 'status = ?'; $params[] = $status; }
+        if ($status = $req->query('status')) { $where[] = 't.status = ?'; $params[] = $status; }
         if ($q = trim((string)$req->query('q', ''))) {
-            $where[] = '(LOWER(title) LIKE ? OR LOWER(location) LIKE ?)';
+            $where[] = '(LOWER(t.title) LIKE ? OR LOWER(t.location) LIKE ?)';
             $like = '%' . strtolower($q) . '%';
             $params[] = $like; $params[] = $like;
         }
 
         $sqlWhere = $where ? 'WHERE ' . implode(' AND ', $where) : '';
-        $st = $pdo->prepare("SELECT * FROM tournaments $sqlWhere ORDER BY event_date DESC, created_at DESC LIMIT ? OFFSET ?");
+        $st = $pdo->prepare("SELECT t.*,
+                    (SELECT COUNT(*) FROM registrations r WHERE r.tournament_id = t.id) AS participants_count,
+                    (SELECT COUNT(*) FROM categories c WHERE c.tournament_id = t.id) AS categories_count
+                  FROM tournaments t $sqlWhere ORDER BY t.event_date DESC, t.created_at DESC LIMIT ? OFFSET ?");
         $idx = 1;
         foreach ($params as $p) $st->bindValue($idx++, $p);
         $st->bindValue($idx++, $ps, \PDO::PARAM_INT);
@@ -35,7 +38,7 @@ final class TournamentController
         $st->execute();
         $items = $st->fetchAll();
 
-        $cnt = $pdo->prepare("SELECT COUNT(*) FROM tournaments $sqlWhere");
+        $cnt = $pdo->prepare("SELECT COUNT(*) FROM tournaments t $sqlWhere");
         $cnt->execute($params);
         $total = (int)$cnt->fetchColumn();
 
@@ -75,7 +78,12 @@ final class TournamentController
 
     public static function get(Request $req): JsonResponse
     {
-        $st = Database::pdo()->prepare('SELECT * FROM tournaments WHERE id = ?');
+        $st = Database::pdo()->prepare("
+            SELECT t.*,
+                   (SELECT COUNT(*) FROM registrations r WHERE r.tournament_id = t.id) AS participants_count,
+                   (SELECT COUNT(*) FROM categories c WHERE c.tournament_id = t.id) AS categories_count
+            FROM tournaments t WHERE t.id = ?
+        ");
         $st->execute([$req->params['tournamentId']]);
         $row = $st->fetch();
         if (!$row) throw new HttpException(404, 'Not Found', 'Tournament not found');

@@ -25,7 +25,8 @@ final class BoutController
 
         $st = $pdo->prepare('SELECT * FROM bouts WHERE ' . implode(' AND ', $where) . ' ORDER BY mat_number, queue_order, id');
         $st->execute($params);
-        return new JsonResponse(['items' => $st->fetchAll()]);
+        $items = self::enrichBouts($pdo, $st->fetchAll());
+        return new JsonResponse(['items' => $items]);
     }
 
     public static function create(Request $req): JsonResponse
@@ -78,11 +79,57 @@ final class BoutController
 
     public static function get(Request $req): JsonResponse
     {
-        $st = Database::pdo()->prepare('SELECT * FROM bouts WHERE id = ?');
+        $pdo = Database::pdo();
+        $st = $pdo->prepare('SELECT * FROM bouts WHERE id = ?');
         $st->execute([$req->params['boutId']]);
         $row = $st->fetch();
         if (!$row) throw new HttpException(404, 'Not Found', 'Bout not found');
+        $row = self::enrichBouts($pdo, [$row])[0];
         return new JsonResponse($row);
+    }
+
+    public static function live(Request $req): JsonResponse
+    {
+        $pdo = Database::pdo();
+        $live = ScoringEngine::liveState($pdo, $req->params['boutId']);
+        $live['bout'] = self::enrichBouts($pdo, [$live['bout']])[0];
+        return new JsonResponse($live);
+    }
+
+    /** @param array<int, array<string, mixed>> $bouts */
+    public static function enrichBouts(\PDO $pdo, array $bouts): array
+    {
+        if (!$bouts) return $bouts;
+        $ids = [];
+        foreach ($bouts as $b) {
+            if (!empty($b['red_reg_id'])) $ids[$b['red_reg_id']] = true;
+            if (!empty($b['blue_reg_id'])) $ids[$b['blue_reg_id']] = true;
+        }
+        if (!$ids) return $bouts;
+
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $st = $pdo->prepare("
+            SELECT r.id, a.full_name AS athlete_name, c.name AS club_name
+            FROM registrations r
+            JOIN athletes a ON a.id = r.athlete_id
+            LEFT JOIN clubs c ON c.id = a.club_id
+            WHERE r.id IN ($in)
+        ");
+        $st->execute(array_keys($ids));
+        $map = [];
+        foreach ($st as $row) $map[$row['id']] = $row;
+
+        foreach ($bouts as &$b) {
+            $redId = $b['red_reg_id'] ?? null;
+            $blueId = $b['blue_reg_id'] ?? null;
+            $r = $redId !== null ? ($map[$redId] ?? null) : null;
+            $bl = $blueId !== null ? ($map[$blueId] ?? null) : null;
+            $b['red_name'] = $r['athlete_name'] ?? null;
+            $b['red_club'] = $r['club_name'] ?? null;
+            $b['blue_name'] = $bl['athlete_name'] ?? null;
+            $b['blue_club'] = $bl['club_name'] ?? null;
+        }
+        return $bouts;
     }
 
     public static function update(Request $req): JsonResponse
@@ -399,6 +446,8 @@ final class BoutController
         $st->execute([$tid, $mat]);
         $next = $st->fetchAll();
 
+        $current = $current ? self::enrichBouts($pdo, [$current])[0] : null;
+        $next = self::enrichBouts($pdo, $next);
         return new JsonResponse(['current' => $current, 'next' => $next]);
     }
 }
